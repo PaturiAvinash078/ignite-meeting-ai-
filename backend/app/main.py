@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
 from app.core.config import DEFAULT_DEV_SECRET, settings
@@ -11,6 +13,8 @@ from app.core.logging import configure_logging, get_logger
 
 configure_logging(debug=settings.DEBUG)
 logger = get_logger(__name__)
+
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
 @asynccontextmanager
@@ -39,7 +43,22 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def disable_static_dev_cache(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path.lower()
+        if path == "/" or path.endswith((".html", ".js", ".css")):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        return response
+
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+    # Serve the complete HTML/CSS/JS frontend directly on http://127.0.0.1:8000
+    # Eliminates Live Server auto-reload glitches during DB writes & file uploads.
+    if FRONTEND_DIR.exists():
+        app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+
     return app
 
 

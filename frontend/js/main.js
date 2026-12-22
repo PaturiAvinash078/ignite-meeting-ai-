@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Clario — Core Navigation, Smooth Scroll & FAQ Accordion (Pure JavaScript)
+   Clario — Core Navigation, Silky Smooth Scroll & FAQ Accordion (Pure JS)
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const navLinks = document.querySelectorAll(".pill-nav .nav-link");
   const sections = document.querySelectorAll("main > section[id]");
   const learnMoreBtn = document.getElementById("learnMoreBtn");
+  const backToTopLinks = document.querySelectorAll('a[href="#home"]');
   const faqItems = document.querySelectorAll(".faq-item");
 
   /* ------------------------------------------------------------------------
@@ -25,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll", updateHeaderState, { passive: true });
 
   /* ------------------------------------------------------------------------
-     2. Smooth Scroll for Navbar Links & "Learn More" Button
+     2. Custom 60fps Eased Smooth Scroll (Works Even When OS Reduces Motion)
   ------------------------------------------------------------------------ */
   const setActiveNav = (sectionId) => {
     navLinks.forEach((link) => {
@@ -33,15 +34,51 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  const smoothScrollTo = (targetId) => {
+  let activeScrollRaf = null;
+
+  const smoothScrollTo = (targetId, duration = 700) => {
     const targetEl = document.getElementById(targetId);
     if (!targetEl) return;
 
-    targetEl.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    if (activeScrollRaf) {
+      cancelAnimationFrame(activeScrollRaf);
+      activeScrollRaf = null;
+    }
+
+    const headerOffset = targetId === "home" ? 0 : 72;
+    const startY = window.pageYOffset || document.documentElement.scrollTop;
+    const targetY =
+      targetId === "home"
+        ? 0
+        : Math.max(0, targetEl.getBoundingClientRect().top + startY - headerOffset);
+    const distance = targetY - startY;
+
+    // Temporarily disable native CSS smooth-scroll during JS rAF animation to avoid stutter
+    const htmlEl = document.documentElement;
+    const prevBehavior = htmlEl.style.scrollBehavior;
+    htmlEl.style.scrollBehavior = "auto";
+
+    const startTime = performance.now();
+    const easeInOutCubic = (t) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = easeInOutCubic(progress);
+      window.scrollTo(0, startY + distance * eased);
+
+      if (progress < 1) {
+        activeScrollRaf = requestAnimationFrame(step);
+      } else {
+        activeScrollRaf = null;
+        htmlEl.style.scrollBehavior = prevBehavior;
+        setActiveNav(targetId);
+      }
+    };
+
     setActiveNav(targetId);
+    activeScrollRaf = requestAnimationFrame(step);
   };
 
   navLinks.forEach((link) => {
@@ -49,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const targetId = link.dataset.section;
       if (targetId) {
         event.preventDefault();
-        smoothScrollTo(targetId);
+        smoothScrollTo(targetId, 720);
       }
     });
   });
@@ -57,9 +94,18 @@ document.addEventListener("DOMContentLoaded", () => {
   if (learnMoreBtn) {
     learnMoreBtn.addEventListener("click", (event) => {
       event.preventDefault();
-      smoothScrollTo("about");
+      smoothScrollTo("about", 780);
     });
   }
+
+  backToTopLinks.forEach((link) => {
+    if (!link.classList.contains("nav-link")) {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        smoothScrollTo("home", 720);
+      });
+    }
+  });
 
   /* ------------------------------------------------------------------------
      3. Active Pill Sync While Scrolling Through Sections
@@ -67,6 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if ("IntersectionObserver" in window && sections.length > 0) {
     const sectionObserver = new IntersectionObserver(
       (entries) => {
+        if (activeScrollRaf) return;
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setActiveNav(entry.target.id);

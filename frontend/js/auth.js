@@ -1,6 +1,6 @@
 /* ==========================================================================
    Clario — Login, Sign Up, Phone OTP & OAuth Backend Integration (Pure JS)
-   Connected directly to FastAPI /api/v1/auth/* endpoints
+   Instant Per-Field Live Validation + Signup Success -> Login Redirect
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -29,6 +29,39 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeOtpPhone = "";
   let oauthProviders = { google: false, github: false, phone_otp: true };
 
+  /* ------------------------------------------------------------------------
+     Validation Helpers (Instant Live Validation)
+  ------------------------------------------------------------------------ */
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const PHONE_REGEX = /^\+?\d[\d\s-]{6,18}$/;
+  const NAME_ALNUM_REGEX = /^[A-Za-z0-9 ]+$/;
+
+  const isValidEmail = (val) => EMAIL_REGEX.test(val.trim());
+  const isPhoneLike = (val) => PHONE_REGEX.test(val.trim());
+
+  const validateStrongPassword = (password) => {
+    const missing = [];
+    if (password.length < 8) missing.push("8+ chars");
+    if (!/[A-Z]/.test(password)) missing.push("1 capital letter");
+    if (!/[0-9]/.test(password)) missing.push("1 digit");
+    if (!/[^A-Za-z0-9]/.test(password)) missing.push("1 special character");
+    if (missing.length > 0) {
+      return `Password needs: ${missing.join(", ")}.`;
+    }
+    return "";
+  };
+
+  const setFieldFeedback = (inputEl, errorEl, message, isOk = false) => {
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.classList.toggle("is-ok", isOk && Boolean(message));
+    }
+    if (inputEl) {
+      inputEl.classList.toggle("is-invalid", Boolean(message) && !isOk);
+      inputEl.classList.toggle("is-valid", isOk);
+    }
+  };
+
   const setMsg = (el, text, isError = false) => {
     if (!el) return;
     el.textContent = text;
@@ -38,16 +71,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const showMessage = (text, isError = false) => setMsg(authMessage, text, isError);
 
   /* ------------------------------------------------------------------------
-     0. Check OAuth Callback Error Params & Load Backend OAuth Provider Status
+     0. URL Query Feedback (Signup Success Redirect OR OAuth Error)
   ------------------------------------------------------------------------ */
   const urlParams = new URLSearchParams(window.location.search);
   const oauthError = urlParams.get("error");
   const oauthProvider = urlParams.get("provider");
-  if (oauthError) {
+  const registeredFlag = urlParams.get("registered");
+  const prefillEmail = urlParams.get("email");
+
+  if (loginForm && registeredFlag === "1") {
+    if (prefillEmail) {
+      const idInput = document.getElementById("loginIdentifier");
+      if (idInput) idInput.value = prefillEmail;
+    }
+    showMessage("✓ Account created successfully! Please log in with your credentials.", false);
+  } else if (oauthError) {
     const providerName = oauthProvider
       ? oauthProvider.charAt(0).toUpperCase() + oauthProvider.slice(1)
       : "OAuth";
-    showMessage(`${providerName} sign-in failed (${oauthError.replace(/_/g, " ")}). Please try again.`, true);
+    showMessage(
+      `${providerName} sign-in failed (${oauthError.replace(/_/g, " ")}). Please try again.`,
+      true
+    );
   }
 
   const loadOAuthProviders = async () => {
@@ -55,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       oauthProviders = await API.apiFetch("/auth/oauth/providers", { method: "GET" });
     } catch {
-      // Backend may not be started yet; handled cleanly on click
+      // Handled cleanly on click
     }
   };
   loadOAuthProviders();
@@ -75,25 +120,61 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* ------------------------------------------------------------------------
-     2. Unified Login (Email or Phone + Password -> POST /api/v1/auth/login)
+     2. LOGIN PAGE — Instant Field Validation + Submit
   ------------------------------------------------------------------------ */
   if (loginForm) {
+    const loginIdInput = document.getElementById("loginIdentifier");
+    const loginPwdInput = document.getElementById("loginPassword");
+    const loginIdErr = document.getElementById("loginIdentifierError");
+    const loginPwdErr = document.getElementById("loginPasswordError");
+
+    const checkLoginIdentifier = () => {
+      const val = loginIdInput.value.trim();
+      if (!val) {
+        setFieldFeedback(loginIdInput, loginIdErr, "Please enter a valid email address.", false);
+        return false;
+      }
+      if (!isPhoneLike(val) && !isValidEmail(val)) {
+        setFieldFeedback(loginIdInput, loginIdErr, "Please enter a valid email address.", false);
+        return false;
+      }
+      setFieldFeedback(loginIdInput, loginIdErr, "", true);
+      return true;
+    };
+
+    const checkLoginPassword = () => {
+      const val = loginPwdInput.value;
+      if (!val) {
+        setFieldFeedback(loginPwdInput, loginPwdErr, "Please enter your password.", false);
+        return false;
+      }
+      const err = validateStrongPassword(val);
+      if (err) {
+        setFieldFeedback(loginPwdInput, loginPwdErr, err, false);
+        return false;
+      }
+      setFieldFeedback(loginPwdInput, loginPwdErr, "✓ Strong password format", true);
+      return true;
+    };
+
+    loginIdInput.addEventListener("input", checkLoginIdentifier);
+    loginIdInput.addEventListener("blur", checkLoginIdentifier);
+    loginPwdInput.addEventListener("input", checkLoginPassword);
+    loginPwdInput.addEventListener("blur", checkLoginPassword);
+
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const identifier = document.getElementById("loginIdentifier").value.trim();
-      const password = document.getElementById("loginPassword").value;
+      const okId = checkLoginIdentifier();
+      const okPwd = checkLoginPassword();
+      if (!okId || !okPwd) {
+        showMessage("Please fix the highlighted errors above.", true);
+        return;
+      }
+
+      const identifier = loginIdInput.value.trim();
+      const password = loginPwdInput.value;
       const submitBtn = loginForm.querySelector('button[type="submit"]');
-
-      if (!identifier) {
-        showMessage("Please enter your email or phone number.", true);
-        return;
-      }
-
-      if (!password) {
-        showMessage("Please enter your password.", true);
-        return;
-      }
 
       try {
         if (submitBtn) {
@@ -108,12 +189,27 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         const savedUser = API.saveAuthSession(authResp);
-        showMessage(`Welcome back, ${savedUser?.name || identifier}! Opening dashboard...`);
+        showMessage(`✓ Welcome back, ${savedUser?.name || identifier}! Opening dashboard...`);
         setTimeout(() => {
           window.location.href = "home.html";
-        }, 500);
+        }, 450);
       } catch (err) {
-        showMessage(err.message || "Login failed. Please check your credentials.", true);
+        const rawMsg = (err.message || "").toLowerCase();
+        if (
+          rawMsg.includes("incorrect email") ||
+          rawMsg.includes("incorrect phone") ||
+          rawMsg.includes("not found")
+        ) {
+          const msg = "Account not found. Please create an account using 'Sign up free'.";
+          setFieldFeedback(loginIdInput, loginIdErr, msg, false);
+          showMessage(msg, true);
+        } else if (rawMsg.includes("incorrect password")) {
+          const msg = "Incorrect password. Please try again.";
+          setFieldFeedback(loginPwdInput, loginPwdErr, msg, false);
+          showMessage(msg, true);
+        } else {
+          showMessage(err.message || "Login failed. Please check your credentials.", true);
+        }
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
@@ -124,37 +220,105 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* ------------------------------------------------------------------------
-     3. Sign Up (POST /api/v1/auth/signup)
+     3. SIGN UP PAGE — Instant Field Validation + Success -> Login Redirect
   ------------------------------------------------------------------------ */
   if (signupForm) {
+    const nameInput = document.getElementById("signupName");
+    const emailInput = document.getElementById("signupEmail");
+    const pwdInput = document.getElementById("signupPassword");
+    const confirmInput = document.getElementById("signupConfirm");
+
+    const nameErr = document.getElementById("signupNameError");
+    const emailErr = document.getElementById("signupEmailError");
+    const pwdErr = document.getElementById("signupPasswordError");
+    const confirmErr = document.getElementById("signupConfirmError");
+
+    const checkName = () => {
+      const val = nameInput.value.trim();
+      if (!val) {
+        setFieldFeedback(nameInput, nameErr, "Please enter your full name.", false);
+        return false;
+      }
+      if (!NAME_ALNUM_REGEX.test(val)) {
+        setFieldFeedback(
+          nameInput,
+          nameErr,
+          "Only letters and numbers allowed (no special characters).",
+          false
+        );
+        return false;
+      }
+      if (val.length < 2) {
+        setFieldFeedback(nameInput, nameErr, "Name must be at least 2 characters.", false);
+        return false;
+      }
+      setFieldFeedback(nameInput, nameErr, "✓ Valid name", true);
+      return true;
+    };
+
+    const checkEmail = () => {
+      const val = emailInput.value.trim();
+      if (!val || !isValidEmail(val)) {
+        setFieldFeedback(emailInput, emailErr, "Please enter a valid email address.", false);
+        return false;
+      }
+      setFieldFeedback(emailInput, emailErr, "✓ Valid email", true);
+      return true;
+    };
+
+    const checkPassword = () => {
+      const val = pwdInput.value;
+      const err = validateStrongPassword(val);
+      if (err) {
+        setFieldFeedback(pwdInput, pwdErr, err, false);
+        if (confirmInput.value) checkConfirm();
+        return false;
+      }
+      setFieldFeedback(pwdInput, pwdErr, "✓ Strong password", true);
+      if (confirmInput.value) checkConfirm();
+      return true;
+    };
+
+    const checkConfirm = () => {
+      const val = confirmInput.value;
+      if (!val) {
+        setFieldFeedback(confirmInput, confirmErr, "Please confirm your password.", false);
+        return false;
+      }
+      if (val !== pwdInput.value) {
+        setFieldFeedback(confirmInput, confirmErr, "Passwords do not match.", false);
+        return false;
+      }
+      setFieldFeedback(confirmInput, confirmErr, "✓ Passwords match", true);
+      return true;
+    };
+
+    nameInput.addEventListener("input", checkName);
+    nameInput.addEventListener("blur", checkName);
+    emailInput.addEventListener("input", checkEmail);
+    emailInput.addEventListener("blur", checkEmail);
+    pwdInput.addEventListener("input", checkPassword);
+    pwdInput.addEventListener("blur", checkPassword);
+    confirmInput.addEventListener("input", checkConfirm);
+    confirmInput.addEventListener("blur", checkConfirm);
+
     signupForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const fullName = document.getElementById("signupName").value.trim();
-      const email = document.getElementById("signupEmail").value.trim();
-      const password = document.getElementById("signupPassword").value;
-      const confirm = document.getElementById("signupConfirm").value;
+      const okName = checkName();
+      const okEmail = checkEmail();
+      const okPwd = checkPassword();
+      const okConfirm = checkConfirm();
+
+      if (!okName || !okEmail || !okPwd || !okConfirm) {
+        showMessage("Please fix the errors highlighted above.", true);
+        return;
+      }
+
+      const fullName = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      const password = pwdInput.value;
       const submitBtn = signupForm.querySelector('button[type="submit"]');
-
-      if (fullName.length < 2) {
-        showMessage("Please enter your full name.", true);
-        return;
-      }
-
-      if (!email || !email.includes("@")) {
-        showMessage("Please enter a valid email address.", true);
-        return;
-      }
-
-      if (password.length < 8) {
-        showMessage("Password must be at least 8 characters.", true);
-        return;
-      }
-
-      if (password !== confirm) {
-        showMessage("Passwords do not match.", true);
-        return;
-      }
 
       try {
         if (submitBtn) {
@@ -163,7 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         showMessage("");
 
-        const authResp = await API.apiFetch("/auth/signup", {
+        await API.apiFetch("/auth/signup?auto_login=false", {
           method: "POST",
           body: JSON.stringify({
             full_name: fullName,
@@ -172,14 +336,19 @@ document.addEventListener("DOMContentLoaded", () => {
           }),
         });
 
-        API.saveAuthSession(authResp);
-        showMessage("Account created! Opening your dashboard...");
+        // Clear any old session so the user signs in fresh on the Login page
+        API.clearSession();
+
+        showMessage("✓ Account created successfully! Redirecting to Login...", false);
+        const loginUrl = new URL(
+          `login.html?registered=1&email=${encodeURIComponent(email)}`,
+          window.location.href
+        ).href;
         setTimeout(() => {
-          window.location.href = "home.html";
-        }, 550);
+          window.location.href = loginUrl;
+        }, 700);
       } catch (err) {
         showMessage(err.message || "Sign up failed. Please try again.", true);
-      } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = "Sign up";
@@ -231,7 +400,7 @@ document.addEventListener("DOMContentLoaded", () => {
     phoneRequestForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const phone = otpPhoneInput.value.trim();
-      if (phone.length < 7) {
+      if (!isPhoneLike(phone)) {
         setMsg(phoneModalMessage, "Please enter a valid phone number (e.g., +919876543210).", true);
         return;
       }
@@ -282,6 +451,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      if (fullName && !NAME_ALNUM_REGEX.test(fullName)) {
+        setMsg(phoneVerifyMessage, "Name can only contain letters and numbers.", true);
+        return;
+      }
+
       try {
         verifyOtpBtn.disabled = true;
         verifyOtpBtn.textContent = "Verifying...";
@@ -298,7 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         API.saveAuthSession(authResp);
-        setMsg(phoneVerifyMessage, "Phone verified! Opening dashboard...");
+        setMsg(phoneVerifyMessage, "✓ Phone verified! Opening dashboard...");
         setTimeout(() => {
           window.location.href = "home.html";
         }, 500);
@@ -324,7 +498,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (provider === "google" || provider === "github") {
-        // Re-check live provider configuration from backend before redirecting
         try {
           oauthProviders = await API.apiFetch("/auth/oauth/providers", { method: "GET" });
         } catch (err) {

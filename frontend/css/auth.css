@@ -260,11 +260,33 @@ button {
   border-bottom-color: #ffffff;
 }
 
+.field-input.is-invalid {
+  border-bottom-color: #f87171;
+}
+
+.field-input.is-valid {
+  border-bottom-color: #4ade80;
+}
+
+.field-error-text {
+  display: block;
+  min-height: 16px;
+  margin-top: 5px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #f87171;
+  text-align: left;
+}
+
+.field-error-text.is-ok {
+  color: #4ade80;
+}
+
 /* Subtle Password Visibility Toggle */
 .toggle-password-btn {
   position: absolute;
   right: 2px;
-  top: 50%;
+  top: 20px;
   transform: translateY(-50%);
   width: 28px;
   height: 28px;

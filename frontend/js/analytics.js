@@ -7,77 +7,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const API = window.ClarioAPI;
 
   /* ------------------------------------------------------------------------
-     Fallback Sample Datasets (Used only if backend server is offline)
+     Clean Empty Real-Time Defaults (Zero prior data for new users)
   ------------------------------------------------------------------------ */
+  const emptyWeekDays = () => [
+    { day: "Mon", fullDay: "Monday", value: 0 },
+    { day: "Tue", fullDay: "Tuesday", value: 0 },
+    { day: "Wed", fullDay: "Wednesday", value: 0 },
+    { day: "Thu", fullDay: "Thursday", value: 0 },
+    { day: "Fri", fullDay: "Friday", value: 0 },
+    { day: "Sat", fullDay: "Saturday", value: 0 },
+    { day: "Sun", fullDay: "Sunday", value: 0 },
+  ];
+
   const ANALYTICS_DATA = {
     week: {
       label: "This Week",
       activitySubtitle: "Meetings conducted across the week",
-      totalMeetings: 24,
-      meetingHours: "18 hrs",
-      tasksExtracted: 56,
-      tasksCompleted: 42,
-      completionRate: 75,
-      taskStatus: {
-        completed: 42,
-        inProgress: 8,
-        pending: 6,
-      },
-      activity: [
-        { day: "Mon", fullDay: "Monday", value: 45 },
-        { day: "Tue", fullDay: "Tuesday", value: 75 },
-        { day: "Wed", fullDay: "Wednesday", value: 55 },
-        { day: "Thu", fullDay: "Thursday", value: 90 },
-        { day: "Fri", fullDay: "Friday", value: 65 },
-        { day: "Sat", fullDay: "Saturday", value: 30 },
-        { day: "Sun", fullDay: "Sunday", value: 45 },
-      ],
+      totalMeetings: 0,
+      meetingHours: "0 hrs",
+      tasksExtracted: 0,
+      tasksCompleted: 0,
+      completionRate: 0,
+      taskStatus: { completed: 0, inProgress: 0, pending: 0 },
+      activity: emptyWeekDays(),
     },
     month: {
       label: "This Month",
-      activitySubtitle: "Weekly average meeting activity this month",
-      totalMeetings: 94,
-      meetingHours: "72 hrs",
-      tasksExtracted: 218,
-      tasksCompleted: 174,
-      completionRate: 80,
-      taskStatus: {
-        completed: 174,
-        inProgress: 26,
-        pending: 18,
-      },
-      activity: [
-        { day: "Mon", fullDay: "Monday", value: 62 },
-        { day: "Tue", fullDay: "Tuesday", value: 84 },
-        { day: "Wed", fullDay: "Wednesday", value: 70 },
-        { day: "Thu", fullDay: "Thursday", value: 95 },
-        { day: "Fri", fullDay: "Friday", value: 74 },
-        { day: "Sat", fullDay: "Saturday", value: 28 },
-        { day: "Sun", fullDay: "Sunday", value: 36 },
-      ],
+      activitySubtitle: "Meetings conducted across days of the week (last 30 days)",
+      totalMeetings: 0,
+      meetingHours: "0 hrs",
+      tasksExtracted: 0,
+      tasksCompleted: 0,
+      completionRate: 0,
+      taskStatus: { completed: 0, inProgress: 0, pending: 0 },
+      activity: emptyWeekDays(),
     },
     year: {
       label: "This Year",
-      activitySubtitle: "Average weekday meeting distribution this year",
-      totalMeetings: 1120,
-      meetingHours: "846 hrs",
-      tasksExtracted: 2640,
-      tasksCompleted: 2165,
-      completionRate: 82,
-      taskStatus: {
-        completed: 2165,
-        inProgress: 295,
-        pending: 180,
-      },
-      activity: [
-        { day: "Mon", fullDay: "Monday", value: 58 },
-        { day: "Tue", fullDay: "Tuesday", value: 80 },
-        { day: "Wed", fullDay: "Wednesday", value: 68 },
-        { day: "Thu", fullDay: "Thursday", value: 88 },
-        { day: "Fri", fullDay: "Friday", value: 64 },
-        { day: "Sat", fullDay: "Saturday", value: 25 },
-        { day: "Sun", fullDay: "Sunday", value: 34 },
-      ],
+      activitySubtitle: "Meetings conducted across days of the week (last 12 months)",
+      totalMeetings: 0,
+      meetingHours: "0 hrs",
+      tasksExtracted: 0,
+      tasksCompleted: 0,
+      completionRate: 0,
+      taskStatus: { completed: 0, inProgress: 0, pending: 0 },
+      activity: emptyWeekDays(),
     },
   };
 

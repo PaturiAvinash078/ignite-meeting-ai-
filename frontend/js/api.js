@@ -8,13 +8,15 @@
   const USER_KEY = "clario_user";
   const SETTINGS_KEY = "clario_settings_v1";
 
-  // Match localhost vs 127.0.0.1 with the page origin so SameSite cookies work seamlessly
+  // Same-origin when served directly from FastAPI (:8000); fallback to :8000 if opened on Live Server
+  const isSameFastApiOrigin =
+    window.location.protocol.startsWith("http") && window.location.port === "8000";
   const host =
     window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
   const API_BASE =
     window.CLARIO_API_BASE ||
     localStorage.getItem("clario_api_base") ||
-    `http://${host}:8000`;
+    (isSameFastApiOrigin ? window.location.origin : `http://${host}:8000`);
   const API_V1 = `${API_BASE}/api/v1`;
 
   const getToken = () => localStorage.getItem(TOKEN_KEY) || "";
@@ -68,6 +70,8 @@
 
   const saveAuthSession = (authResponse) => {
     if (!authResponse) return null;
+    // Clear any cached meetings/tasks from a previous user on this browser
+    localStorage.removeItem("clario_meetings_v1");
     if (authResponse.access_token) {
       setToken(authResponse.access_token);
     }
@@ -77,6 +81,7 @@
   const clearSession = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem("clario_meetings_v1");
     sessionStorage.clear();
   };
 

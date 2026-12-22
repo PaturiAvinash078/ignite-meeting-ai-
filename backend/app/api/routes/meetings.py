@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_optional_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.storage import get_upload_dir, resolve_stored_file
 from app.models.meeting import Meeting, UserSettings
 from app.models.task import Task
 from app.models.user import User
@@ -19,9 +20,6 @@ from app.schemas.meeting import MeetingCreateRequest, MeetingUpdateRequest
 from app.services.llm_extractor import analyze_meeting_media, build_plain_text_report
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
-
-BACKEND_ROOT = Path(__file__).resolve().parents[3]
-UPLOAD_DIR = BACKEND_ROOT / settings.UPLOAD_DIR
 
 
 def _safe_loads(raw: str, default: Any) -> Any:
@@ -385,10 +383,11 @@ def list_meetings(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> list[dict[str, Any]]:
-    _seed_initial_meetings_if_empty(db, current_user)
     query = db.query(Meeting)
     if current_user:
         query = query.filter(Meeting.user_id == current_user.id)
+    else:
+        query = query.filter(Meeting.user_id.is_(None))
     if status_filter and status_filter.lower() != "all":
         query = query.filter(Meeting.status.ilike(status_filter))
 
@@ -415,18 +414,19 @@ async def preview_summarize_meeting(
     title: str = Form(default=""),
     source_type: str = Form(default="Uploaded"),
     platform: str = Form(default="Clario Workspace"),
-    duration: str = Form(default="12:30"),
-    duration_seconds: int = Form(default=750),
+    duration: str = Form(default="00:00"),
+    duration_seconds: int = Form(default=0),
+    live_transcript: str = Form(default=""),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    """Upload/save real media file and generate full AI/NLP preview before user confirms save."""
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    """Upload/save real media file outside workspace and generate full AI/NLP preview before user confirms save."""
+    upload_dir = get_upload_dir(settings.UPLOAD_DIR)
 
     original_name = file.filename or "recording.webm"
     safe_base = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name)
     stored_name = f"{uuid4().hex}_{safe_base}"
-    dest_path = UPLOAD_DIR / stored_name
+    dest_path = upload_dir / stored_name
 
     content = await file.read()
     dest_path.write_bytes(content)
@@ -437,6 +437,11 @@ async def preview_summarize_meeting(
         or Path(original_name).stem.replace("_", " ").replace("-", " ").strip()
         or "Recorded Meeting"
     )
+    owner_name = (
+        current_user.full_name.strip()
+        if current_user and current_user.full_name and current_user.full_name.strip()
+        else (current_user.email.split("@")[0] if current_user and current_user.email else "Host")
+    )
 
     ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else None)
     extracted = await analyze_meeting_media(
@@ -444,20 +449,27 @@ async def preview_summarize_meeting(
         file_name=original_name,
         file_path=dest_path,
         ai_prefs=ai_prefs,
+        live_transcript=live_transcript.strip() or None,
+        owner_name=owner_name,
+        duration_label=duration,
+        file_size_bytes=len(content),
     )
 
+    safe_dur_secs = max(1, int(duration_seconds or 0)) if duration_seconds else 60
+    safe_dur_label = duration if (duration and duration != "00:00") else "01:00"
     date_label = _format_now_label()
     preview_payload = {
         "title": clean_title,
         "dateLabel": date_label,
         "sourceType": source_type,
         "format": ext,
-        "duration": duration,
-        "durationSeconds": duration_seconds,
+        "duration": safe_dur_label,
+        "durationSeconds": safe_dur_secs,
         "platform": platform,
-        "participants": extracted.get("participants") or ["Abhinash (Host)", "Team"],
+        "participants": extracted.get("participants") or [owner_name],
         "status": "Completed",
         "audioFilename": stored_name,
+        "transcriptionEngine": extracted.get("engine", "nlp"),
         "summary": extracted.get("summary", ""),
         "discussionPoints": extracted.get("discussionPoints", []),
         "decisions": extracted.get("decisions", []),
@@ -474,15 +486,17 @@ async def upload_pending_meeting(
     title: str = Form(default=""),
     source_type: str = Form(default="Uploaded"),
     platform: str = Form(default="Clario Workspace"),
+    duration: str = Form(default="Pending"),
+    duration_seconds: int = Form(default=0),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
     """Save an uploaded/recorded file directly as Pending for later summarization."""
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    upload_dir = get_upload_dir(settings.UPLOAD_DIR)
     original_name = file.filename or "recording.webm"
     safe_base = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name)
     stored_name = f"{uuid4().hex}_{safe_base}"
-    (UPLOAD_DIR / stored_name).write_bytes(await file.read())
+    (upload_dir / stored_name).write_bytes(await file.read())
 
     ext = Path(original_name).suffix.lstrip(".").upper() or "FILE"
     clean_title = (
@@ -490,7 +504,11 @@ async def upload_pending_meeting(
         or Path(original_name).stem.replace("_", " ").replace("-", " ").strip()
         or "Pending Meeting"
     )
-    owner_name = current_user.full_name if current_user and current_user.full_name else "Abhinash"
+    owner_name = (
+        current_user.full_name.strip()
+        if current_user and current_user.full_name and current_user.full_name.strip()
+        else (current_user.email.split("@")[0] if current_user and current_user.email else "Host")
+    )
 
     mtg = Meeting(
         user_id=current_user.id if current_user else None,
@@ -498,8 +516,8 @@ async def upload_pending_meeting(
         date_label=_format_now_label(),
         source_type=source_type,
         format=ext,
-        duration="Pending",
-        duration_seconds=900,
+        duration=duration or "Pending",
+        duration_seconds=max(1, int(duration_seconds or 0)) if duration_seconds else 60,
         platform=platform,
         participants_json=json.dumps([owner_name]),
         status="Pending",
@@ -517,6 +535,24 @@ def create_meeting(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
+    if payload.status == "Upcoming" and payload.scheduledIso:
+        try:
+            sched_dt = datetime.fromisoformat(payload.scheduledIso)
+            if sched_dt.tzinfo is not None:
+                now_cmp = datetime.now(sched_dt.tzinfo)
+            else:
+                now_cmp = datetime.now()
+            if sched_dt <= now_cmp:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Scheduled meeting date and time must be in the future.",
+                )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid scheduled date/time format.",
+            ) from exc
+
     uid = current_user.id if current_user else None
     date_label = payload.dateLabel or _format_now_label()
     summary_text = payload.summaryText
@@ -629,18 +665,30 @@ async def summarize_existing_meeting(
     if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
 
-    file_path = (UPLOAD_DIR / mtg.audio_filename) if mtg.audio_filename else None
+    file_path = (
+        resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
+        if mtg.audio_filename
+        else None
+    )
+    owner_name = (
+        current_user.full_name.strip()
+        if current_user and current_user.full_name and current_user.full_name.strip()
+        else "Host"
+    )
     ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else mtg.user_id)
     extracted = await analyze_meeting_media(
         title=mtg.title,
         file_name=mtg.audio_filename or f"{mtg.title}.{mtg.format.lower()}",
         file_path=file_path,
         ai_prefs=ai_prefs,
+        owner_name=owner_name,
+        duration_label=mtg.duration,
+        file_size_bytes=file_path.stat().st_size if file_path and file_path.exists() else 0,
     )
 
     mtg.status = "Completed"
     mtg.summary = extracted.get("summary", "")
-    mtg.participants_json = json.dumps(extracted.get("participants") or ["Abhinash", "Team"])
+    mtg.participants_json = json.dumps(extracted.get("participants") or [owner_name])
     mtg.discussion_points_json = json.dumps(extracted.get("discussionPoints", []))
     mtg.decisions_json = json.dumps(extracted.get("decisions", []))
     mtg.transcript_json = json.dumps(extracted.get("transcript", []))
@@ -680,8 +728,8 @@ def stream_meeting_audio(
     mtg = db.get(Meeting, meeting_id)
     if not mtg or not mtg.audio_filename:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
-    file_path = UPLOAD_DIR / mtg.audio_filename
-    if not file_path.exists():
+    file_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
+    if not file_path or not file_path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored media file missing")
     return FileResponse(path=str(file_path), filename=mtg.audio_filename)
 
@@ -697,8 +745,8 @@ def delete_meeting(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
 
     if mtg.audio_filename:
-        file_path = UPLOAD_DIR / mtg.audio_filename
-        if file_path.exists():
+        file_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
+        if file_path and file_path.exists():
             try:
                 file_path.unlink()
             except OSError:

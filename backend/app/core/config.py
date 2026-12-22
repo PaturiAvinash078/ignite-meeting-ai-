@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.storage import get_default_database_url
+
 DEFAULT_DEV_SECRET = "dev-only-change-this-secret-in-production"
 
 
@@ -21,8 +23,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database
-    DATABASE_URL: str = "sqlite:///./ignite_meeting_ai.db"
+    # Database (stored outside workspace by default so Live Server / uvicorn --reload never reloads mid-request)
+    DATABASE_URL: str = Field(default_factory=get_default_database_url)
 
     # Security / JWT
     JWT_SECRET_KEY: str = DEFAULT_DEV_SECRET
@@ -44,9 +46,9 @@ class Settings(BaseSettings):
     SMS_PROVIDER: Literal["console"] = "console"
 
     # Frontend URLs & CORS
-    FRONTEND_URL: str = "http://127.0.0.1:5500/frontend"
-    FRONTEND_LOGIN_URL: str = "http://127.0.0.1:5500/frontend/login.html"
-    FRONTEND_SUCCESS_REDIRECT: str = "http://127.0.0.1:5500/frontend/home.html"
+    FRONTEND_URL: str = "http://127.0.0.1:8000"
+    FRONTEND_LOGIN_URL: str = "http://127.0.0.1:8000/login.html"
+    FRONTEND_SUCCESS_REDIRECT: str = "http://127.0.0.1:8000/home.html"
     CORS_ORIGINS: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:5500",
@@ -72,9 +74,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
 
-    # Optional AI Engine (Gemini API for live audio/transcript summarization)
+    # Optional AI Engines (Gemini multimodal & Groq Whisper for live audio/video transcription)
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    GROQ_API_KEY: str = ""
+    GROQ_WHISPER_MODEL: str = "whisper-large-v3-turbo"
     UPLOAD_DIR: str = "uploads"
 
     @property

@@ -225,8 +225,9 @@
     title,
     sourceType = "Uploaded",
     platform = "Clario Workspace",
-    duration = "12:30",
-    durationSeconds = 750,
+    duration = "01:00",
+    durationSeconds = 60,
+    liveTranscript = "",
   }) => {
     const API = getApi();
     if (API && file) {
@@ -235,8 +236,11 @@
       fd.append("title", title || "");
       fd.append("source_type", sourceType);
       fd.append("platform", platform);
-      fd.append("duration", duration);
-      fd.append("duration_seconds", String(durationSeconds));
+      fd.append("duration", duration || "01:00");
+      fd.append("duration_seconds", String(Math.max(1, Math.round(durationSeconds || 60))));
+      if (liveTranscript && liveTranscript.trim()) {
+        fd.append("live_transcript", liveTranscript.trim());
+      }
       const preview = await API.apiFetch("/meetings/preview-summarize", {
         method: "POST",
         body: fd,
@@ -251,6 +255,8 @@
     title,
     sourceType = "Uploaded",
     platform = "Clario Workspace",
+    duration = "Pending",
+    durationSeconds = 60,
   }) => {
     const API = getApi();
     if (API && file) {
@@ -259,6 +265,8 @@
       fd.append("title", title || "");
       fd.append("source_type", sourceType);
       fd.append("platform", platform);
+      fd.append("duration", duration || "Pending");
+      fd.append("duration_seconds", String(Math.max(1, Math.round(durationSeconds || 60))));
       const created = await API.apiFetch("/meetings/upload-pending", {
         method: "POST",
         body: fd,

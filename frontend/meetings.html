@@ -39,11 +39,12 @@
     <div class="recorder-main-bar">
       <div class="recorder-left-group">
         <div class="rec-mode-switch" role="tablist" aria-label="Recording format">
-          <button type="button" class="rec-mode-btn active" data-rec-mode="video">Video Area</button>
+          <button type="button" class="rec-mode-btn active" data-rec-mode="mic">Mic Audio</button>
           <button type="button" class="rec-mode-btn" data-rec-mode="audio">Audio / Tab</button>
+          <button type="button" class="rec-mode-btn" data-rec-mode="video">Video Area</button>
         </div>
 
-        <select id="recSourceSelect" class="rec-source-select" aria-label="Select meeting platform or source">
+        <select id="recSourceSelect" class="rec-source-select" aria-label="Select meeting platform or source" hidden>
           <option value="Google Meet Tab">Google Meet (Tab)</option>
           <option value="Zoom Meeting">Zoom Meeting</option>
           <option value="Microsoft Teams">Microsoft Teams</option>
@@ -51,7 +52,7 @@
           <option value="Microphone Only">Microphone Only</option>
         </select>
 
-        <button type="button" class="rec-ctrl-btn" id="selectAreaBtn">Select Area</button>
+        <button type="button" class="rec-ctrl-btn" id="selectAreaBtn" hidden>Select Area</button>
       </div>
 
       <div class="recorder-center-group">
@@ -70,9 +71,10 @@
     </div>
 
     <div class="recorder-status-line">
-      <span id="recStatusText">Choose Video Area (snapshot region) or Audio/Tab source, then click Start.</span>
-      <span id="recAreaBadge">Area: Full Capture</span>
+      <span id="recStatusText">Select Mic Audio, Tab Audio, or Video Area, then click Start to record with live transcription.</span>
+      <span id="recAreaBadge">Source: Microphone + Live Speech-to-Text</span>
     </div>
+    <div class="recorder-caption-strip" id="recLiveCaption" hidden aria-live="polite"></div>
   </div>
 
   <!-- Snapshot Area Selection Overlay -->
@@ -445,6 +447,25 @@
 
           <div id="localMediaPreviewWrap"></div>
 
+          <div class="transcript-notes-box">
+            <div class="transcript-notes-head">
+              <label for="manualTranscriptInput">Meeting Transcript / Spoken Notes (Optional)</label>
+              <button type="button" class="btn-mini-pill" id="dictateTranscriptBtn">
+                Listen &amp; Transcribe (Mic)
+              </button>
+            </div>
+            <span class="transcript-notes-hint">
+              Auto-filled during Live Recording or .txt/.vtt/.srt uploads. For .mp3/.mp4 without a Gemini/Groq API key, play audio with Listen or paste notes here.
+            </span>
+            <textarea
+              id="manualTranscriptInput"
+              class="transcript-notes-textarea"
+              placeholder="Example:&#10;Avinash: We agreed to launch the beta on Friday.&#10;Priya: I will deploy the FastAPI backend by tomorrow."
+            ></textarea>
+          </div>
+
+          <p class="upload-error-msg" id="summarizeErrorMsg" aria-live="polite"></p>
+
           <div class="modal-actions">
             <button type="button" class="btn-secondary-dark" id="savePendingBtn">Save as Pending</button>
             <button type="button" class="btn-primary-white" id="startSummarizeBtn">Start Summarizing</button>
@@ -511,8 +532,9 @@
 
   <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
 
-  <script src="js/api.js"></script>
-  <script src="js/meetings-store.js"></script>
-  <script src="js/meetings.js"></script>
+  <script src="js/api.js?v=4"></script>
+  <script src="js/meetings-store.js?v=4"></script>
+  <script src="js/capture-engine.js?v=4"></script>
+  <script src="js/meetings.js?v=4"></script>
 </body>
 </html>

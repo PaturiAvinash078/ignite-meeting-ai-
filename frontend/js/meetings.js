@@ -384,11 +384,44 @@ document.addEventListener("DOMContentLoaded", () => {
   const alertStartRecordBtn = document.getElementById("alertStartRecordBtn");
   const alertDismissBtn = document.getElementById("alertDismissBtn");
 
+  const schedDateInput = document.getElementById("schedDate");
+  const schedTimeInput = document.getElementById("schedTime");
+
+  const getLocalTodayIso = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const syncScheduleMinConstraints = () => {
+    const todayIso = getLocalTodayIso();
+    schedDateInput.min = todayIso;
+    if (schedDateInput.value === todayIso) {
+      const plusOne = new Date(Date.now() + 60 * 1000);
+      schedTimeInput.min = `${String(plusOne.getHours()).padStart(2, "0")}:${String(
+        plusOne.getMinutes()
+      ).padStart(2, "0")}`;
+    } else {
+      schedTimeInput.removeAttribute("min");
+    }
+  };
+
+  schedDateInput.addEventListener("change", syncScheduleMinConstraints);
+
   const openScheduleModal = () => {
     scheduleErrorMsg.textContent = "";
-    const now = new Date(Date.now() + 15 * 60 * 1000);
-    document.getElementById("schedDate").value = now.toISOString().slice(0, 10);
-    document.getElementById("schedTime").value = now.toTimeString().slice(0, 5);
+    const future = new Date(Date.now() + 15 * 60 * 1000);
+    const yyyy = future.getFullYear();
+    const mm = String(future.getMonth() + 1).padStart(2, "0");
+    const dd = String(future.getDate()).padStart(2, "0");
+    const hh = String(future.getHours()).padStart(2, "0");
+    const min = String(future.getMinutes()).padStart(2, "0");
+
+    schedDateInput.value = `${yyyy}-${mm}-${dd}`;
+    schedTimeInput.value = `${hh}:${min}`;
+    syncScheduleMinConstraints();
     scheduleModalBackdrop.hidden = false;
     document.body.classList.add("modal-open");
   };
@@ -448,6 +481,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const scheduledIso = `${dateVal}T${timeVal}`;
+    const chosenDate = new Date(scheduledIso);
+    if (Number.isNaN(chosenDate.getTime()) || chosenDate.getTime() <= Date.now()) {
+      scheduleErrorMsg.textContent =
+        "Past dates and times are not allowed. Please choose a future date and time.";
+      return;
+    }
     const participants = participantsRaw
       ? participantsRaw.split(",").map((s) => s.trim()).filter(Boolean)
       : ["Abhinash"];
@@ -517,489 +556,30 @@ document.addEventListener("DOMContentLoaded", () => {
   setInterval(checkUpcomingReminders, 15000);
 
   /* ------------------------------------------------------------------------
-     5. Import Recorded Meeting Modal (Same Behavior as Home)
+     5 & 6. Unified Import Audio/Video + Floating Top Live Recorder Engine
   ------------------------------------------------------------------------ */
-  const importModalBackdrop = document.getElementById("importModalBackdrop");
-  const openImportModalBtn = document.getElementById("openImportModalBtn");
-  const closeImportModalBtn = document.getElementById("closeImportModalBtn");
-  const importModalTitle = document.getElementById("importModalTitle");
-  const importModalSubtitle = document.getElementById("importModalSubtitle");
-
-  const uploadStep = document.getElementById("uploadStep");
-  const processingStep = document.getElementById("processingStep");
-  const previewStep = document.getElementById("previewStep");
-
-  const fileDropzone = document.getElementById("fileDropzone");
-  const meetingFileInput = document.getElementById("meetingFileInput");
-  const browseFileBtn = document.getElementById("browseFileBtn");
-  const uploadErrorMsg = document.getElementById("uploadErrorMsg");
-  const selectedFileCard = document.getElementById("selectedFileCard");
-  const selectedFileName = document.getElementById("selectedFileName");
-  const selectedFileMeta = document.getElementById("selectedFileMeta");
-  const meetingTitleInput = document.getElementById("meetingTitleInput");
-  const localMediaPreviewWrap = document.getElementById("localMediaPreviewWrap");
-  const clearFileBtn = document.getElementById("clearFileBtn");
-  const savePendingBtn = document.getElementById("savePendingBtn");
-  const startSummarizeBtn = document.getElementById("startSummarizeBtn");
-
-  const procStep1 = document.getElementById("procStep1");
-  const procStep2 = document.getElementById("procStep2");
-  const procStep3 = document.getElementById("procStep3");
-
-  const toggleFullDocBtn = document.getElementById("toggleFullDocBtn");
-  const fullDocContainer = document.getElementById("fullDocContainer");
-  const generatedDocTextarea = document.getElementById("generatedDocTextarea");
-  const copyGeneratedDocBtn = document.getElementById("copyGeneratedDocBtn");
-  const downloadGeneratedDocBtn = document.getElementById("downloadGeneratedDocBtn");
-  const confirmSaveMeetingBtn = document.getElementById("confirmSaveMeetingBtn");
-
-  let selectedFile = null;
-  let selectedSourceType = "Uploaded";
-  let localObjectUrl = null;
-  let pendingDraftMeeting = null;
-
-  const showImportStep = (name) => {
-    uploadStep.hidden = name !== "upload";
-    processingStep.hidden = name !== "processing";
-    previewStep.hidden = name !== "preview";
-  };
-
-  const resetImportModal = () => {
-    selectedFile = null;
-    selectedSourceType = "Uploaded";
-    pendingDraftMeeting = null;
-    uploadErrorMsg.textContent = "";
-    meetingFileInput.value = "";
-    selectedFileCard.hidden = true;
-    fileDropzone.hidden = false;
-    fullDocContainer.hidden = true;
-    toggleFullDocBtn.textContent = "Preview Complete Text Document";
-    localMediaPreviewWrap.innerHTML = "";
-    if (localObjectUrl) {
-      URL.revokeObjectURL(localObjectUrl);
-      localObjectUrl = null;
-    }
-    importModalTitle.textContent = "Import Recorded Meeting";
-    importModalSubtitle.textContent =
-      "Drag and drop an audio or video file or select one from your device.";
-    showImportStep("upload");
-  };
-
-  const openImportModal = () => {
-    resetImportModal();
-    importModalBackdrop.hidden = false;
-    document.body.classList.add("modal-open");
-  };
-
-  const closeImportModal = () => {
-    importModalBackdrop.hidden = true;
-    document.body.classList.remove("modal-open");
-  };
-
-  openImportModalBtn.addEventListener("click", openImportModal);
-  closeImportModalBtn.addEventListener("click", closeImportModal);
-  importModalBackdrop.addEventListener("click", (e) => {
-    if (e.target === importModalBackdrop) closeImportModal();
-  });
-
-  const formatBytes = (b) =>
-    b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / (1024 * 1024)).toFixed(2)} MB`;
-
-  const handleSelectedFile = (file, defaultTitle = "", sourceType = "Uploaded") => {
-    uploadErrorMsg.textContent = "";
-    if (!file) return;
-    const ext = (file.name.split(".").pop() || "").toLowerCase();
-    if (!Store.ALLOWED_EXTENSIONS.includes(ext)) {
-      uploadErrorMsg.textContent = `Unsupported format (.${ext}). Allowed: ${Store.ALLOWED_EXTENSIONS.join(", ").toUpperCase()}.`;
-      return;
-    }
-    if (file.size > Store.MAX_FILE_BYTES) {
-      uploadErrorMsg.textContent = "File exceeds the 200 MB limit.";
-      return;
-    }
-
-    selectedFile = file;
-    selectedSourceType = sourceType;
-    selectedFileName.textContent = file.name;
-    selectedFileMeta.textContent = `${formatBytes(file.size)} • ${ext.toUpperCase()}`;
-    meetingTitleInput.value =
-      defaultTitle || file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
-
-    localMediaPreviewWrap.innerHTML = "";
-    if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-    if (file.type.startsWith("video/") || ["mp4", "mov", "webm"].includes(ext)) {
-      localObjectUrl = URL.createObjectURL(file);
-      const vid = document.createElement("video");
-      vid.className = "media-preview-player";
-      vid.controls = true;
-      vid.src = localObjectUrl;
-      localMediaPreviewWrap.appendChild(vid);
-    } else if (file.type.startsWith("audio/") || ["mp3", "wav", "m4a", "ogg"].includes(ext)) {
-      localObjectUrl = URL.createObjectURL(file);
-      const aud = document.createElement("audio");
-      aud.style.width = "100%";
-      aud.controls = true;
-      aud.src = localObjectUrl;
-      localMediaPreviewWrap.appendChild(aud);
-    }
-
-    fileDropzone.hidden = true;
-    selectedFileCard.hidden = false;
-  };
-
-  browseFileBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    meetingFileInput.click();
-  });
-  fileDropzone.addEventListener("click", () => meetingFileInput.click());
-  meetingFileInput.addEventListener("change", () => {
-    if (meetingFileInput.files?.[0]) handleSelectedFile(meetingFileInput.files[0]);
-  });
-
-  ["dragenter", "dragover"].forEach((evt) => {
-    fileDropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      fileDropzone.classList.add("is-dragover");
-    });
-  });
-  ["dragleave", "drop"].forEach((evt) => {
-    fileDropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      fileDropzone.classList.remove("is-dragover");
-    });
-  });
-  fileDropzone.addEventListener("drop", (e) => {
-    const f = e.dataTransfer?.files?.[0];
-    if (f) handleSelectedFile(f);
-  });
-  clearFileBtn.addEventListener("click", resetImportModal);
-
-  savePendingBtn.addEventListener("click", async () => {
-    if (!selectedFile) return;
-    const title = meetingTitleInput.value.trim() || selectedFile.name;
-    try {
-      savePendingBtn.disabled = true;
-      await Store.uploadPendingFile({
-        file: selectedFile,
-        title,
-        sourceType: selectedSourceType,
-      });
-      await refreshMeetings();
-      closeImportModal();
-      showToast(`Saved "${title}" as Pending in database.`);
-    } catch (err) {
-      uploadErrorMsg.textContent = err.message || "Could not save pending file.";
-    } finally {
-      savePendingBtn.disabled = false;
-    }
-  });
-
-  startSummarizeBtn.addEventListener("click", async () => {
-    if (!selectedFile) return;
-    const title = meetingTitleInput.value.trim() || selectedFile.name;
-
-    importModalTitle.textContent = "Summarizing Meeting";
-    importModalSubtitle.textContent = `Uploading & processing "${title}" on Clario backend...`;
-    showImportStep("processing");
-    [procStep1, procStep2, procStep3].forEach((el) => el.classList.remove("is-active", "is-done"));
-
-    try {
-      procStep1.classList.add("is-active");
-      await new Promise((r) => setTimeout(r, 250));
-      procStep1.classList.replace("is-active", "is-done");
-      procStep2.classList.add("is-active");
-
-      pendingDraftMeeting = await Store.previewSummarizeFile({
-        file: selectedFile,
-        title,
-        sourceType: selectedSourceType,
-      });
-
-      procStep2.classList.replace("is-active", "is-done");
-      procStep3.classList.add("is-active");
-      await new Promise((r) => setTimeout(r, 250));
-      procStep3.classList.replace("is-active", "is-done");
-
-      generatedDocTextarea.value = pendingDraftMeeting.summaryText;
-      fullDocContainer.hidden = true;
-      toggleFullDocBtn.textContent = "Preview Complete Text Document";
-      importModalTitle.textContent = "Summary Generated";
-      importModalSubtitle.textContent =
-        "Preview the complete text document and confirm to save it to Meetings.";
-      showImportStep("preview");
-    } catch (err) {
-      showImportStep("upload");
-      uploadErrorMsg.textContent = err.message || "Failed to summarize meeting.";
-    }
-  });
-
-  toggleFullDocBtn.addEventListener("click", () => {
-    const isHidden = fullDocContainer.hidden;
-    fullDocContainer.hidden = !isHidden;
-    toggleFullDocBtn.textContent = isHidden
-      ? "Hide Text Preview"
-      : "Preview Complete Text Document";
-  });
-
-  copyGeneratedDocBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(generatedDocTextarea.value);
-      showToast("Copied complete text document.");
-    } catch {
-      showToast("Copy unavailable in this browser context.");
-    }
-  });
-
-  downloadGeneratedDocBtn.addEventListener("click", () => {
-    if (!pendingDraftMeeting) return;
-    Store.downloadTextFile(pendingDraftMeeting.title, generatedDocTextarea.value);
-  });
-
-  confirmSaveMeetingBtn.addEventListener("click", async () => {
-    if (!pendingDraftMeeting) return;
-    try {
-      confirmSaveMeetingBtn.disabled = true;
-      pendingDraftMeeting.summaryText = generatedDocTextarea.value;
-      const saved = await Store.createMeeting(pendingDraftMeeting);
-      await refreshMeetings();
-      closeImportModal();
-      showToast(`Confirmed & saved "${saved.title}" to Meetings.`);
-    } catch (err) {
-      showToast(err.message || "Could not save meeting.");
-    } finally {
-      confirmSaveMeetingBtn.disabled = false;
-    }
-  });
-
-  /* ------------------------------------------------------------------------
-     6. Floating Top Live Recorder (Same Behavior as Home)
-  ------------------------------------------------------------------------ */
-  const openLiveRecorderBtn = document.getElementById("openLiveRecorderBtn");
-  const floatingRecorder = document.getElementById("floatingRecorder");
-  const recModeBtns = document.querySelectorAll(".rec-mode-btn");
-  const recSourceSelect = document.getElementById("recSourceSelect");
-  const selectAreaBtn = document.getElementById("selectAreaBtn");
-  const recTimerDisplay = document.getElementById("recTimerDisplay");
-  const recStartBtn = document.getElementById("recStartBtn");
-  const recPauseBtn = document.getElementById("recPauseBtn");
-  const recStopBtn = document.getElementById("recStopBtn");
-  const recCloseBtn = document.getElementById("recCloseBtn");
-  const recStatusText = document.getElementById("recStatusText");
-  const recAreaBadge = document.getElementById("recAreaBadge");
-
-  const areaSelectOverlay = document.getElementById("areaSelectOverlay");
-  const areaSelectBox = document.getElementById("areaSelectBox");
-  const areaSelectDims = document.getElementById("areaSelectDims");
-
-  let recMode = "video";
-  let selectedAreaRect = null;
-  let mediaStream = null;
-  let mediaRecorder = null;
-  let recordedChunks = [];
-  let timerInterval = null;
-  let elapsedSeconds = 0;
-
-  const formatTimer = (s) => {
-    const h = String(Math.floor(s / 3600)).padStart(2, "0");
-    const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-    const sec = String(s % 60).padStart(2, "0");
-    return `${h}:${m}:${sec}`;
-  };
-
-  const stopTimer = () => {
-    clearInterval(timerInterval);
-    timerInterval = null;
-  };
-  const startTimer = () => {
-    stopTimer();
-    timerInterval = setInterval(() => {
-      elapsedSeconds += 1;
-      recTimerDisplay.textContent = formatTimer(elapsedSeconds);
-    }, 1000);
-  };
-  const stopStreams = () => {
-    if (mediaStream) {
-      mediaStream.getTracks().forEach((t) => t.stop());
-      mediaStream = null;
-    }
-  };
-  const resetRecorderUI = () => {
-    stopTimer();
-    stopStreams();
-    mediaRecorder = null;
-    recordedChunks = [];
-    elapsedSeconds = 0;
-    recTimerDisplay.textContent = "00:00:00";
-    floatingRecorder.classList.remove("is-recording", "is-paused");
-    recStartBtn.disabled = false;
-    recPauseBtn.disabled = true;
-    recPauseBtn.textContent = "Pause";
-    recStopBtn.disabled = true;
-  };
-
-  const openFloatingRecorder = () => {
-    floatingRecorder.hidden = false;
-    resetRecorderUI();
-  };
-
-  openLiveRecorderBtn.addEventListener("click", openFloatingRecorder);
-  recCloseBtn.addEventListener("click", () => {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-      mediaRecorder.onstop = null;
-      mediaRecorder.stop();
-    }
-    resetRecorderUI();
-    floatingRecorder.hidden = true;
-  });
-
-  recModeBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (mediaRecorder && mediaRecorder.state !== "inactive") return;
-      recMode = btn.dataset.recMode;
-      recModeBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      selectAreaBtn.hidden = recMode !== "video";
-      recAreaBadge.textContent =
-        recMode === "video"
-          ? selectedAreaRect
-            ? `Area: ${selectedAreaRect.width}×${selectedAreaRect.height}px`
-            : "Area: Full Capture"
-          : `Audio: ${recSourceSelect.value}`;
-    });
-  });
-
-  recSourceSelect.addEventListener("change", () => {
-    if (recMode === "audio") recAreaBadge.textContent = `Audio: ${recSourceSelect.value}`;
-  });
-
-  let isDragging = false;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  selectAreaBtn.addEventListener("click", () => {
-    areaSelectOverlay.hidden = false;
-    areaSelectBox.hidden = true;
-  });
-  areaSelectOverlay.addEventListener("mousedown", (e) => {
-    isDragging = true;
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    areaSelectBox.hidden = false;
-    areaSelectBox.style.left = `${dragStartX}px`;
-    areaSelectBox.style.top = `${dragStartY}px`;
-    areaSelectBox.style.width = "0px";
-    areaSelectBox.style.height = "0px";
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!isDragging) return;
-    const x = Math.min(dragStartX, e.clientX);
-    const y = Math.min(dragStartY, e.clientY);
-    const w = Math.abs(e.clientX - dragStartX);
-    const h = Math.abs(e.clientY - dragStartY);
-    areaSelectBox.style.left = `${x}px`;
-    areaSelectBox.style.top = `${y}px`;
-    areaSelectBox.style.width = `${w}px`;
-    areaSelectBox.style.height = `${h}px`;
-    areaSelectDims.textContent = `${w} × ${h} px`;
-  });
-  window.addEventListener("mouseup", (e) => {
-    if (!isDragging) return;
-    isDragging = false;
-    const w = Math.abs(e.clientX - dragStartX);
-    const h = Math.abs(e.clientY - dragStartY);
-    areaSelectOverlay.hidden = true;
-    if (w >= 40 && h >= 40) {
-      selectedAreaRect = { width: w, height: h };
-      recAreaBadge.textContent = `Area: ${w}×${h}px`;
-      recStatusText.textContent = `Selected capture region (${w}×${h}px). Click Start to record.`;
-    }
-  });
-
-  recStartBtn.addEventListener("click", async () => {
-    try {
-      const sourceLabel = recSourceSelect.value;
-      recordedChunks = [];
-      if (recMode === "audio" && sourceLabel === "Microphone Only") {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } else if (recMode === "audio") {
-        const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-        const audioTracks = displayStream.getAudioTracks();
-        displayStream.getVideoTracks().forEach((t) => t.stop());
-        mediaStream =
-          audioTracks.length > 0
-            ? new MediaStream(audioTracks)
-            : await navigator.mediaDevices.getUserMedia({ audio: true });
-      } else {
-        mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-      }
-
-      mediaRecorder = new MediaRecorder(mediaStream);
-      mediaRecorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
-      };
-      mediaRecorder.onstop = () => {
-        const dur = formatTimer(elapsedSeconds);
-        const blobType = recMode === "audio" ? "audio/webm" : "video/webm";
-        const blob = new Blob(recordedChunks, { type: blobType });
-        const file = new File([blob], `live-recording-${Date.now()}.webm`, { type: blobType });
-        const title = `Live ${recSourceSelect.value} Recording`;
-        resetRecorderUI();
-        floatingRecorder.hidden = true;
-        openImportModal();
-        handleSelectedFile(file, title, "Recorded");
-        showToast(`Captured ${dur} live recording — click Start Summarizing.`);
-      };
-      mediaStream.getTracks().forEach((t) =>
-        t.addEventListener("ended", () => {
-          if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-        })
-      );
-
-      mediaRecorder.start(500);
-      elapsedSeconds = 0;
-      recTimerDisplay.textContent = "00:00:00";
-      startTimer();
-      floatingRecorder.classList.add("is-recording");
-      recStartBtn.disabled = true;
-      recPauseBtn.disabled = false;
-      recStopBtn.disabled = false;
-      recStatusText.textContent = `Recording live (${recMode.toUpperCase()} • ${sourceLabel})...`;
-    } catch {
-      resetRecorderUI();
-      recStatusText.textContent = "Permission cancelled or denied. Allow mic/screen access to record.";
-    }
-  });
-
-  recPauseBtn.addEventListener("click", () => {
-    if (!mediaRecorder) return;
-    if (mediaRecorder.state === "recording") {
-      mediaRecorder.pause();
-      stopTimer();
-      floatingRecorder.classList.remove("is-recording");
-      floatingRecorder.classList.add("is-paused");
-      recPauseBtn.textContent = "Resume";
-    } else if (mediaRecorder.state === "paused") {
-      mediaRecorder.resume();
-      startTimer();
-      floatingRecorder.classList.add("is-recording");
-      floatingRecorder.classList.remove("is-paused");
-      recPauseBtn.textContent = "Pause";
-    }
-  });
-
-  recStopBtn.addEventListener("click", () => {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-  });
-
-  // Auto-open recorder if navigated from Meeting Detail "Record Now"
-  if (params.get("record") === "1") {
-    openFloatingRecorder();
-  }
-
   const refreshMeetings = async () => {
     meetings = await Store.fetchMeetings();
     renderOverview();
     renderMeetingsList();
     checkUpcomingReminders();
   };
+
+  const captureController = window.ClarioCapture
+    ? window.ClarioCapture.init({
+        onMeetingSaved: refreshMeetings,
+        showToast,
+      })
+    : null;
+
+  const openFloatingRecorder = () => {
+    captureController?.openFloatingRecorder();
+  };
+
+  // Auto-open recorder if navigated from Meeting Detail "Record Now"
+  if (params.get("record") === "1") {
+    openFloatingRecorder();
+  }
 
   // Initial render + live backend fetch
   renderOverview();

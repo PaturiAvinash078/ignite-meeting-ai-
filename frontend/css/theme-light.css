@@ -845,3 +845,29 @@ html[data-theme="light"] .toast-banner {
   background: #141414;
   color: #ffffff;
 }
+
+/* Live Captions & Transcript Notes Box in Light Mode */
+html[data-theme="light"] .recorder-caption-strip {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #222222;
+}
+html[data-theme="light"] .recorder-caption-strip strong {
+  color: #000000;
+}
+html[data-theme="light"] .transcript-notes-head label {
+  color: #1c1c1c;
+}
+html[data-theme="light"] .transcript-notes-hint {
+  color: #555555;
+}
+html[data-theme="light"] .transcript-notes-textarea {
+  background: #ffffff;
+  color: #111111;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+html[data-theme="light"] .btn-mini-pill {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #111111;
+}

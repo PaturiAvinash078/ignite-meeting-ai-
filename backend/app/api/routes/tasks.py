@@ -34,6 +34,8 @@ def list_tasks(
     query = db.query(Task)
     if current_user:
         query = query.filter(Task.user_id == current_user.id)
+    else:
+        query = query.filter(Task.user_id.is_(None))
     if meeting_id:
         query = query.filter(Task.meeting_id == meeting_id)
     if status_filter and status_filter.lower() != "all":

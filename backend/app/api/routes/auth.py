@@ -15,7 +15,8 @@ from app.core.security import (
     verify_oauth_state_token,
     verify_password,
 )
-from app.models.meeting import UserSettings
+from app.models.meeting import Meeting, UserSettings
+from app.models.task import Task
 from app.models.user import User
 from app.schemas.meeting import ChangePasswordRequest
 from app.schemas.auth import (
@@ -98,6 +99,7 @@ def list_auth_providers() -> OAuthProvidersResponse:
 def signup(
     payload: SignupRequest,
     response: Response,
+    auto_login: bool = Query(default=True),
     db: Session = Depends(get_db),
 ) -> AuthResponse:
     user = register_user(
@@ -108,7 +110,10 @@ def signup(
         password=payload.password,
     )
     auth_resp = build_auth_response(user)
-    _set_auth_cookie(response, auth_resp.access_token, auth_resp.expires_in)
+    if auto_login:
+        _set_auth_cookie(response, auth_resp.access_token, auth_resp.expires_in)
+    else:
+        _clear_auth_cookie(response)
     return auth_resp
 
 
@@ -345,6 +350,34 @@ def delete_account(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> MessageResponse:
+    from pathlib import Path
+
+    from app.core.storage import resolve_stored_file
+
+    # Delete user's meetings, tasks, and stored audio files cleanly
+    user_meetings = db.query(Meeting).filter(Meeting.user_id == current_user.id).all()
+    for mtg in user_meetings:
+        if mtg.audio_filename:
+            audio_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
+            if audio_path and audio_path.exists():
+                try:
+                    audio_path.unlink()
+                except OSError:
+                    pass
+        db.query(Task).filter(Task.meeting_id == mtg.id).delete()
+        db.delete(mtg)
+
+    # Delete avatar file if stored locally
+    if current_user.avatar_url and "/avatar/" in current_user.avatar_url:
+        av_name = Path(current_user.avatar_url.split("/avatar/")[-1]).name
+        av_path = resolve_stored_file(av_name, settings.UPLOAD_DIR, subdir="avatars")
+        if av_path and av_path.exists():
+            try:
+                av_path.unlink()
+            except OSError:
+                pass
+
+    db.query(Task).filter(Task.user_id == current_user.id).delete()
     db.query(UserSettings).filter(UserSettings.user_id == current_user.id).delete()
     db.delete(current_user)
     db.commit()

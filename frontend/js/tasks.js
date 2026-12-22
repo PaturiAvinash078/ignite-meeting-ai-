@@ -326,11 +326,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (totalRenderedTasks === 0) {
+      const emptyMsg =
+        meetings.length === 0
+          ? 'No meetings or tasks yet. Go to <a href="meetings.html" style="text-decoration:underline;font-weight:600;">Meetings</a> to record, import, or schedule your first meeting!'
+          : 'No tasks match your current search or filter. Try clearing the search or clicking <strong>+ New Task</strong>.';
       meetingTaskGroups.innerHTML = `
         <div class="meeting-group-card">
-          <div class="empty-meetings-box">
-            No tasks match your current search or filter. Try clearing the search or clicking <strong>+ New Task</strong>.
-          </div>
+          <div class="empty-meetings-box">${emptyMsg}</div>
         </div>
       `;
     }
@@ -433,6 +435,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const createTaskMeeting = document.getElementById("createTaskMeeting");
 
   const openAddTaskModal = () => {
+    if (!meetings || meetings.length === 0) {
+      showToast("Create, import, or schedule a meeting first before adding tasks.");
+      return;
+    }
     createTaskMeeting.innerHTML = "";
     meetings.forEach((m) => {
       const opt = document.createElement("option");

@@ -149,9 +149,16 @@ document.addEventListener("DOMContentLoaded", () => {
     return (parts[0] || "CL").slice(0, 2).toUpperCase();
   };
 
+  const resolveAvatarSrc = (url) => {
+    if (!url) return "";
+    if (url.startsWith("data:") || url.startsWith("http")) return url;
+    return API ? `${API.API_BASE}${url}` : url;
+  };
+
   const renderAvatar = () => {
-    if (settings.profile.avatarDataUrl) {
-      profileAvatarPreview.innerHTML = `<img src="${settings.profile.avatarDataUrl}" alt="Profile avatar" />`;
+    const src = resolveAvatarSrc(settings.profile.avatarDataUrl);
+    if (src) {
+      profileAvatarPreview.innerHTML = `<img src="${src}" alt="Profile avatar" />`;
     } else {
       profileAvatarPreview.textContent = getInitials(settings.profile.fullName);
     }
@@ -275,27 +282,68 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  avatarUploadInput.addEventListener("change", () => {
+  avatarUploadInput.addEventListener("change", async () => {
     const file = avatarUploadInput.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      showToast("Please choose an image smaller than 2 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Please choose an image smaller than 5 MB.");
       return;
     }
+
+    // Immediate local preview
     const reader = new FileReader();
     reader.onload = () => {
-      settings.profile.avatarDataUrl = String(reader.result || "");
+      profileAvatarPreview.innerHTML = `<img src="${String(reader.result || "")}" alt="Profile avatar" />`;
+    };
+    reader.readAsDataURL(file);
+
+    if (API) {
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const resp = await API.apiFetch("/settings/avatar", {
+          method: "POST",
+          body: fd,
+        });
+        settings.profile.avatarDataUrl = resp.avatarUrl;
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        renderAvatar();
+        showToast("✓ Profile picture uploaded and saved!");
+        return;
+      } catch (err) {
+        showToast(err.message || "Could not upload profile image to server.");
+        return;
+      }
+    }
+
+    const fallbackReader = new FileReader();
+    fallbackReader.onload = () => {
+      settings.profile.avatarDataUrl = String(fallbackReader.result || "");
       renderAvatar();
       persistSettings("Profile picture updated.");
     };
-    reader.readAsDataURL(file);
+    fallbackReader.readAsDataURL(file);
   });
 
-  removeAvatarBtn.addEventListener("click", () => {
-    settings.profile.avatarDataUrl = "";
-    avatarUploadInput.value = "";
-    renderAvatar();
-    persistSettings("Profile picture removed.");
+  removeAvatarBtn.addEventListener("click", async () => {
+    try {
+      removeAvatarBtn.disabled = true;
+      if (API) {
+        await API.apiFetch("/settings/avatar", { method: "DELETE" });
+      }
+      settings.profile.avatarDataUrl = "";
+      if (settings.preferences && "avatarUrl" in settings.preferences) {
+        delete settings.preferences.avatarUrl;
+      }
+      avatarUploadInput.value = "";
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      renderAvatar();
+      showToast("✓ Profile picture removed.");
+    } catch (err) {
+      showToast(err.message || "Could not remove profile picture.");
+    } finally {
+      removeAvatarBtn.disabled = false;
+    }
   });
 
   /* ------------------------------------------------------------------------
@@ -380,16 +428,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const passwordModalBackdrop = document.getElementById("passwordModalBackdrop");
   const changePasswordForm = document.getElementById("changePasswordForm");
   const pwdErrorMsg = document.getElementById("pwdErrorMsg");
+  const pwdSuccessMsg = document.getElementById("pwdSuccessMsg");
 
   const closePwdModal = () => {
     passwordModalBackdrop.hidden = true;
     document.body.classList.remove("modal-open");
     changePasswordForm.reset();
     pwdErrorMsg.textContent = "";
+    if (pwdSuccessMsg) {
+      pwdSuccessMsg.hidden = true;
+      pwdSuccessMsg.textContent = "";
+    }
   };
 
   document.getElementById("openChangePwdBtn").addEventListener("click", () => {
     pwdErrorMsg.textContent = "";
+    if (pwdSuccessMsg) {
+      pwdSuccessMsg.hidden = true;
+      pwdSuccessMsg.textContent = "";
+    }
     passwordModalBackdrop.hidden = false;
     document.body.classList.add("modal-open");
   });
@@ -402,6 +459,10 @@ document.addEventListener("DOMContentLoaded", () => {
   changePasswordForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     pwdErrorMsg.textContent = "";
+    if (pwdSuccessMsg) {
+      pwdSuccessMsg.hidden = true;
+      pwdSuccessMsg.textContent = "";
+    }
 
     const currentPwd = document.getElementById("currentPwd").value;
     const newPwd = document.getElementById("newPwd").value;
@@ -411,10 +472,17 @@ document.addEventListener("DOMContentLoaded", () => {
       pwdErrorMsg.textContent = "Please enter your current password.";
       return;
     }
-    if (newPwd.length < 8) {
-      pwdErrorMsg.textContent = "New password must be at least 8 characters.";
+
+    const missing = [];
+    if (newPwd.length < 8) missing.push("at least 8 characters");
+    if (!/[A-Z]/.test(newPwd)) missing.push("1 capital letter");
+    if (!/[0-9]/.test(newPwd)) missing.push("1 digit");
+    if (!/[^A-Za-z0-9]/.test(newPwd)) missing.push("1 special character");
+    if (missing.length > 0) {
+      pwdErrorMsg.textContent = `New password must contain ${missing.join(", ")}.`;
       return;
     }
+
     if (newPwd !== confirmNewPwd) {
       pwdErrorMsg.textContent = "New passwords do not match.";
       return;
@@ -432,8 +500,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    closePwdModal();
-    showToast("Password updated securely.");
+    if (pwdSuccessMsg) {
+      pwdSuccessMsg.textContent = "✓ Password changed successfully!";
+      pwdSuccessMsg.hidden = false;
+    }
+    showToast("✓ Password changed successfully!");
+    setTimeout(() => {
+      closePwdModal();
+    }, 1500);
   });
 
   // Log Out (Calls real FastAPI POST /api/v1/auth/logout + clears local token/session)
@@ -474,31 +548,59 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target === deleteModalBackdrop) closeDeleteModal();
   });
 
-  document.getElementById("confirmDeleteAccountBtn").addEventListener("click", async () => {
+  const confirmDeleteAccountBtn = document.getElementById("confirmDeleteAccountBtn");
+  const executeDeleteAccount = async () => {
+    deleteErrorMsg.textContent = "";
     if (deleteConfirmInput.value.trim().toUpperCase() !== "DELETE") {
       deleteErrorMsg.textContent = 'Please type "DELETE" to confirm account deletion.';
+      deleteConfirmInput.focus();
       return;
     }
 
-    if (API) {
-      try {
+    try {
+      confirmDeleteAccountBtn.disabled = true;
+      confirmDeleteAccountBtn.textContent = "Deleting...";
+
+      if (API) {
         await API.apiFetch("/auth/account", { method: "DELETE" });
-      } catch {
-        // Continue clearing local session
       }
+
+      if (API) API.clearSession();
+      else localStorage.removeItem(USER_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+      localStorage.removeItem("clario_meetings_v1");
+      sessionStorage.clear();
+
+      closeDeleteModal();
+      showToast("✓ Account deleted permanently! Redirecting...");
+      const homeLandingUrl = new URL("index.html", window.location.href).href;
+      setTimeout(() => {
+        window.location.href = homeLandingUrl;
+      }, 500);
+    } catch (err) {
+      if (err.status === 401) {
+        // Session already expired or user not logged in — clear local state cleanly
+        if (API) API.clearSession();
+        localStorage.removeItem(SETTINGS_KEY);
+        localStorage.removeItem("clario_meetings_v1");
+        deleteErrorMsg.textContent = "Your session expired. Please log in again before deleting your account.";
+        setTimeout(() => {
+          window.location.href = new URL("login.html", window.location.href).href;
+        }, 1200);
+      } else {
+        deleteErrorMsg.textContent = err.message || "Could not delete account. Please try again.";
+      }
+      confirmDeleteAccountBtn.disabled = false;
+      confirmDeleteAccountBtn.textContent = "Delete Permanently";
     }
+  };
 
-    if (API) API.clearSession();
-    else localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(SETTINGS_KEY);
-    localStorage.removeItem("clario_meetings_v1");
-    sessionStorage.clear();
-
-    closeDeleteModal();
-    showToast("Account deleted. Returning to home...");
-    setTimeout(() => {
-      window.location.href = "index.html";
-    }, 800);
+  confirmDeleteAccountBtn.addEventListener("click", executeDeleteAccount);
+  deleteConfirmInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      executeDeleteAccount();
+    }
   });
 
   document.addEventListener("keydown", (e) => {

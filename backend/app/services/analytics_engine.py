@@ -30,6 +30,9 @@ def compute_analytics(db: Session, *, user_id: str | None, range_key: str) -> di
     if user_id:
         mtg_query = mtg_query.filter(Meeting.user_id == user_id)
         task_query = task_query.filter(Task.user_id == user_id)
+    else:
+        mtg_query = mtg_query.filter(Meeting.user_id.is_(None))
+        task_query = task_query.filter(Task.user_id.is_(None))
 
     all_meetings = mtg_query.all()
     all_tasks = task_query.all()
