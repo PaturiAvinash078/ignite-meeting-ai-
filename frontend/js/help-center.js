@@ -397,6 +397,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const troubleRows = document.querySelectorAll("#troubleshootingTableBody tr");
   const faqItems = document.querySelectorAll("#faqList .faq-item");
 
+  const isLocalBackendOrigin =
+    window.location.protocol.startsWith("http") &&
+    ["8000"].includes(window.location.port);
+  const API_BASE = isLocalBackendOrigin ? "" : "http://127.0.0.1:8000";
+  let activeArticleId = "";
+
   const modalBackdrop = document.getElementById("helpModalBackdrop");
   const modalCategory = document.getElementById("helpModalCategory");
   const modalTitle = document.getElementById("helpModalTitle");
@@ -532,6 +538,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       const article = HELP_ARTICLES[btn.dataset.article];
       if (!article) return;
+      activeArticleId = btn.dataset.article;
       openModal({
         category: article.category,
         title: article.title,
@@ -542,31 +549,42 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (statusBtn) {
-    statusBtn.addEventListener("click", () => {
+    statusBtn.addEventListener("click", async () => {
+      let services = [
+        { name: "Live Recording & Audio Upload", status: "Operational" },
+        { name: "AI Transcription & Summarization", status: "Operational" },
+        { name: "Task Extraction & Database Sync", status: "Operational" },
+        { name: "Analytics & Export Services", status: "Operational" },
+      ];
+      let overallTitle = "All Clario AI Services Operational";
+      let note = "Real-time service availability across core Clario AI components:";
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/health/status`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.services)) services = data.services;
+          overallTitle =
+            data.overall === "Operational"
+              ? "All Clario AI Services Operational"
+              : "Some Clario AI Services Degraded";
+          note = "Live status reported directly by the FastAPI backend:";
+        }
+      } catch {
+        note = "Backend unreachable — showing default frontend status:";
+      }
+      const rowsHtml = services
+        .map(
+          (svc) => `
+            <li class="status-row">
+              <span>${svc.name}</span>
+              <span class="status-badge-ok"><span class="status-dot"></span> ${svc.status}</span>
+            </li>`
+        )
+        .join("");
       openModal({
         category: "System Status",
-        title: "All Clario AI Services Operational",
-        bodyHtml: `
-          <p>Real-time service availability across core Clario AI components:</p>
-          <ul class="status-list">
-            <li class="status-row">
-              <span>Live Recording &amp; Audio Upload</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
-            </li>
-            <li class="status-row">
-              <span>AI Transcription &amp; Summarization</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
-            </li>
-            <li class="status-row">
-              <span>Task Extraction &amp; Kanban Sync</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
-            </li>
-            <li class="status-row">
-              <span>Analytics &amp; Export Services</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
-            </li>
-          </ul>
-        `,
+        title: overallTitle,
+        bodyHtml: `<p>${note}</p><ul class="status-list">${rowsHtml}</ul>`,
         showFeedback: false,
       });
     });
@@ -591,15 +609,32 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   feedbackBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       feedbackBtns.forEach((b) => b.classList.remove("selected"));
       btn.classList.add("selected");
+      const vote = btn.dataset.vote === "yes" ? "yes" : "no";
+      let msg =
+        vote === "yes"
+          ? "Thanks for your feedback!"
+          : "Thanks — we'll use your feedback to improve this guide.";
+      if (activeArticleId) {
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/support/feedback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ article_id: activeArticleId, vote }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.message) msg = data.message;
+          }
+        } catch {
+          // Keep friendly offline confirmation
+        }
+      }
       if (feedbackThanks) {
         feedbackThanks.hidden = false;
-        feedbackThanks.textContent =
-          btn.dataset.vote === "yes"
-            ? "Thanks for your feedback!"
-            : "Thanks — we'll use your feedback to improve this guide.";
+        feedbackThanks.textContent = msg;
       }
     });
   });
@@ -619,7 +654,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (supportForm) {
-    supportForm.addEventListener("submit", (event) => {
+    supportForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const email = supportEmail.value.trim();
       const message = supportMessage.value.trim();
@@ -637,6 +672,23 @@ document.addEventListener("DOMContentLoaded", () => {
         supportFeedback.textContent = "Please enter a brief description of your request.";
         supportMessage.focus();
         return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/support/tickets`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category, email, message }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.message) {
+          supportFeedback.classList.remove("is-error");
+          supportFeedback.textContent = data.message;
+          supportForm.reset();
+          return;
+        }
+      } catch {
+        // Offline fallback below
       }
 
       supportFeedback.classList.remove("is-error");

@@ -13,116 +13,12 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ------------------------------------------------------------------------
      Optional Backend API Base URL (update once backend teammate deploys/runs)
   ------------------------------------------------------------------------ */
-  const API_BASE = ""; // e.g. "http://127.0.0.1:8000" when FastAPI backend is connected
-  const STORAGE_KEY = "clario_meetings_v1";
+  const Store = window.ClarioStore;
+  const ALLOWED_EXTENSIONS = Store.ALLOWED_EXTENSIONS;
+  const MAX_FILE_BYTES = Store.MAX_FILE_BYTES;
 
-  const ALLOWED_EXTENSIONS = [
-    "mp3",
-    "wav",
-    "m4a",
-    "ogg",
-    "mp4",
-    "mov",
-    "webm",
-    "vtt",
-    "srt",
-    "txt",
-  ];
-  const MAX_FILE_BYTES = 200 * 1024 * 1024; // 200 MB
-
-  const DEFAULT_MEETINGS = [
-    {
-      id: "mtg-101",
-      title: "Project Discussion",
-      dateLabel: "Nov 26, 2026 • 10:30 AM",
-      format: "MP4",
-      status: "Completed",
-      summaryText: [
-        "CLARIO AI — MEETING SUMMARY REPORT",
-        "==================================================",
-        "Meeting Title : Project Discussion",
-        "Date & Time   : Nov 26, 2026 • 10:30 AM",
-        "Source Format : MP4 Recording",
-        "Status        : Completed & Verified",
-        "",
-        "EXECUTIVE SUMMARY",
-        "--------------------------------------------------",
-        "The team finalized the Clario AI architecture for the 25-hour hackathon.",
-        "Frontend development will use pure HTML, CSS, and JavaScript while backend",
-        "APIs handle speech-to-text transcription and LLM structured extraction.",
-        "",
-        "KEY DECISIONS",
-        "--------------------------------------------------",
-        "1. Ship Home Dashboard, Import Flow, and Floating Live Recorder first.",
-        "2. Connect FastAPI backend endpoints via REST JSON with CORS enabled.",
-        "",
-        "ACTION ITEMS",
-        "--------------------------------------------------",
-        "- [High]   Abhinash : Complete Home & Meetings UI screens (Due: Nov 27)",
-        "- [High]   Backend  : Expose /api/meetings/summarize endpoint (Due: Nov 27)",
-        "- [Medium] Team     : Prepare 3-minute live demo script (Due: Nov 28)",
-      ].join("\n"),
-    },
-    {
-      id: "mtg-102",
-      title: "Team Sync",
-      dateLabel: "Nov 24, 2026 • 11:00 AM",
-      format: "MP3",
-      status: "Completed",
-      summaryText: [
-        "CLARIO AI — MEETING SUMMARY REPORT",
-        "==================================================",
-        "Meeting Title : Team Sync",
-        "Date & Time   : Nov 24, 2026 • 11:00 AM",
-        "Source Format : MP3 Audio",
-        "Status        : Completed & Verified",
-        "",
-        "EXECUTIVE SUMMARY",
-        "--------------------------------------------------",
-        "Reviewed intro screen typography, Help Center knowledge base, and login/signup",
-        "screen alignment. Confirmed GitHub branch strategy for parallel team work.",
-        "",
-        "KEY DECISIONS",
-        "--------------------------------------------------",
-        "1. Keep monochrome black & silver-gray visual design consistent across all pages.",
-        "2. Push feature updates to separate branches before merging into main.",
-        "",
-        "ACTION ITEMS",
-        "--------------------------------------------------",
-        "- [High]   Design   : Finalize Dashboard & Tasks screen mockups",
-        "- [Medium] QA       : Verify mobile responsiveness and search flow",
-      ].join("\n"),
-    },
-    {
-      id: "mtg-103",
-      title: "Quarterly Review",
-      dateLabel: "Nov 20, 2026 • 03:00 PM",
-      format: "WAV",
-      status: "Pending",
-      summaryText: "",
-    },
-  ];
-
-  /* ------------------------------------------------------------------------
-     State Helpers
-  ------------------------------------------------------------------------ */
-  const loadMeetings = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_MEETINGS));
-        return [...DEFAULT_MEETINGS];
-      }
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_MEETINGS];
-    } catch {
-      return [...DEFAULT_MEETINGS];
-    }
-  };
-
-  const saveMeetings = (meetings) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(meetings));
-  };
+  const loadMeetings = () => Store.loadMeetings();
+  const saveMeetings = (list) => Store.saveMeetings(list);
 
   let meetings = loadMeetings();
   let selectedFile = null;
@@ -150,19 +46,25 @@ document.addEventListener("DOMContentLoaded", () => {
      1. Personalize Greeting from Logged-In User (Defaults to Abhinash!)
   ------------------------------------------------------------------------ */
   const welcomeUserName = document.getElementById("welcomeUserName");
+  const setWelcomeName = (rawName) => {
+    if (!welcomeUserName || !rawName) return;
+    const trimmed = String(rawName).trim();
+    if (!trimmed) return;
+    const displayName = trimmed.includes("@") ? trimmed.split("@")[0] : trimmed.split(" ")[0];
+    const formatted = displayName.charAt(0).toUpperCase() + displayName.slice(1);
+    welcomeUserName.textContent = `${formatted}!`;
+  };
   try {
     const savedUser = JSON.parse(localStorage.getItem("clario_user") || "null");
-    if (savedUser) {
-      const rawName = (savedUser.name || savedUser.identifier || "").trim();
-      if (rawName) {
-        const displayName = rawName.includes("@") ? rawName.split("@")[0] : rawName.split(" ")[0];
-        const formatted = displayName.charAt(0).toUpperCase() + displayName.slice(1);
-        welcomeUserName.textContent = `${formatted}!`;
-      }
-    }
+    if (savedUser) setWelcomeName(savedUser.name || savedUser.identifier);
   } catch {
-    // Keep default "Abhinash!"
+    // Keep default greeting
   }
+  Store.getCurrentUser().then((me) => {
+    if (me) {
+      setWelcomeName(me.full_name || me.email || me.phone_number);
+    }
+  });
 
   /* ------------------------------------------------------------------------
      2. Top Search Bar -> Directs to Meetings Page & Searches There
@@ -248,64 +150,25 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   renderRecentMeetings();
+  Store.fetchMeetings().then((res) => {
+    if (res.live) {
+      meetings = res.meetings;
+      renderRecentMeetings();
+    }
+  });
 
   /* ------------------------------------------------------------------------
      4. Text Document Generator (Calls Backend API if configured, else Demo)
   ------------------------------------------------------------------------ */
   const generateMeetingTextDocument = async ({ title, fileName, fileFormat, durationLabel }) => {
-    // Hook for Backend Integration:
-    // When backend FastAPI is live, set API_BASE = "http://127.0.0.1:8000"
-    if (API_BASE && selectedFile) {
-      try {
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        formData.append("title", title);
-        const response = await fetch(`${API_BASE}/api/meetings/summarize`, {
-          method: "POST",
-          body: formData,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          if (data.summary_text) return data.summary_text;
-        }
-      } catch {
-        // Fallback cleanly to frontend demo output below
-      }
-    }
-
-    const nowLabel = formatCurrentDateLabel();
-    return [
-      "CLARIO AI — GENERATED MEETING TEXT DOCUMENT",
-      "==================================================",
-      `Meeting Title : ${title}`,
-      `Generated On  : ${nowLabel}`,
-      `Source File   : ${fileName} (${fileFormat})`,
-      durationLabel ? `Duration      : ${durationLabel}` : "Source Type   : Uploaded Recording",
-      "",
-      "1. EXECUTIVE SUMMARY",
-      "--------------------------------------------------",
-      `Clario AI processed "${title}" and extracted key discussion points,`,
-      "confirmed decisions, and clear next steps for your team.",
-      "(Frontend preview mode active — connect FastAPI + AI backend for live",
-      "speech-to-text transcription and speaker diarization.)",
-      "",
-      "2. KEY DISCUSSION HIGHLIGHTS",
-      "--------------------------------------------------",
-      "- [00:15] Reviewed primary objectives and current milestone status.",
-      "- [01:40] Identified open blockers and aligned on delivery priorities.",
-      "- [03:05] Assigned ownership and target completion timelines.",
-      "",
-      "3. KEY DECISIONS MADE",
-      "--------------------------------------------------",
-      "- Confirmed final scope and next review checkpoint.",
-      "- Agreed to track all follow-up deliverables inside Clario Tasks.",
-      "",
-      "4. EXTRACTED ACTION ITEMS",
-      "--------------------------------------------------",
-      "- [High]   Verify meeting notes and share summary with stakeholders.",
-      "- [Medium] Review task deadlines and update progress status.",
-      "- [Low]    Schedule follow-up sync for remaining open questions.",
-    ].join("\n");
+    const generated = await Store.buildGeneratedMeetingPayload({
+      title,
+      fileName,
+      fileFormat,
+      duration: durationLabel || "12:30",
+      fileObj: selectedFile,
+    });
+    return generated;
   };
 
   const downloadTextFile = (title, text) => {
@@ -492,19 +355,20 @@ document.addEventListener("DOMContentLoaded", () => {
   clearFileBtn.addEventListener("click", resetImportModal);
 
   // Save directly as Pending (for later summarization)
-  savePendingBtn.addEventListener("click", () => {
+  savePendingBtn.addEventListener("click", async () => {
     if (!selectedFile) return;
     const ext = (selectedFile.name.split(".").pop() || "FILE").toUpperCase();
     const title = meetingTitleInput.value.trim() || selectedFile.name;
 
-    meetings.unshift({
-      id: `mtg-${Date.now()}`,
+    const saved = await Store.createMeeting({
       title,
       dateLabel: formatCurrentDateLabel(),
+      sourceType: "Uploaded",
       format: ext,
       status: "Pending",
       summaryText: "",
     });
+    meetings.unshift(saved);
     saveMeetings(meetings);
     renderRecentMeetings();
     closeImportModal();
@@ -534,26 +398,19 @@ document.addEventListener("DOMContentLoaded", () => {
     procStep2.classList.add("is-done");
 
     procStep3.classList.add("is-active");
-    const generatedText = await generateMeetingTextDocument({
+    const draftObj = await generateMeetingTextDocument({
       title,
       fileName,
       fileFormat,
       durationLabel,
     });
-    await wait(550);
+    await wait(350);
     procStep3.classList.remove("is-active");
     procStep3.classList.add("is-done");
 
-    pendingDraftMeeting = {
-      id: `mtg-${Date.now()}`,
-      title,
-      dateLabel: formatCurrentDateLabel(),
-      format: fileFormat,
-      status: "Completed",
-      summaryText: generatedText,
-    };
+    pendingDraftMeeting = draftObj;
 
-    generatedDocTextarea.value = generatedText;
+    generatedDocTextarea.value = draftObj.summaryText || "";
     fullDocContainer.hidden = true;
     toggleFullDocBtn.textContent = "Preview Complete Text Document";
 
@@ -596,9 +453,18 @@ document.addEventListener("DOMContentLoaded", () => {
     downloadTextFile(pendingDraftMeeting.title, generatedDocTextarea.value);
   });
 
-  confirmSaveMeetingBtn.addEventListener("click", () => {
+  confirmSaveMeetingBtn.addEventListener("click", async () => {
     if (!pendingDraftMeeting) return;
     pendingDraftMeeting.summaryText = generatedDocTextarea.value;
+    if (pendingDraftMeeting._synced) {
+      const updated = await Store.updateMeeting(pendingDraftMeeting.id, {
+        summaryText: pendingDraftMeeting.summaryText,
+      });
+      if (updated) pendingDraftMeeting = updated;
+    } else {
+      pendingDraftMeeting = await Store.createMeeting(pendingDraftMeeting);
+    }
+    meetings = meetings.filter((m) => m.id !== pendingDraftMeeting.id);
     meetings.unshift(pendingDraftMeeting);
     saveMeetings(meetings);
     renderRecentMeetings();
@@ -678,14 +544,20 @@ document.addEventListener("DOMContentLoaded", () => {
     generatePendingNowBtn.disabled = true;
     generatePendingNowBtn.textContent = "Generating...";
 
-    const generated = await generateMeetingTextDocument({
-      title: mtg.title,
-      fileName: `${mtg.title.toLowerCase().replace(/\s+/g, "-")}.${(mtg.format || "wav").toLowerCase()}`,
-      fileFormat: mtg.format || "WAV",
-    });
-
-    mtg.status = "Completed";
-    mtg.summaryText = generated;
+    const backendResult = await Store.summarizeExistingMeeting(mtg.id);
+    if (backendResult) {
+      const idx = meetings.findIndex((m) => m.id === mtg.id);
+      if (idx >= 0) meetings[idx] = backendResult;
+    } else {
+      const generated = await generateMeetingTextDocument({
+        title: mtg.title,
+        fileName: `${mtg.title.toLowerCase().replace(/\s+/g, "-")}.${(mtg.format || "wav").toLowerCase()}`,
+        fileFormat: mtg.format || "WAV",
+      });
+      mtg.status = "Completed";
+      mtg.summary = generated.summary || mtg.summary;
+      mtg.summaryText = generated.summaryText || "";
+    }
     saveMeetings(meetings);
     renderRecentMeetings();
 

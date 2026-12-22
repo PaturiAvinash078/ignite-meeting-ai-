@@ -1,11 +1,16 @@
 /* ==========================================================================
-   Clario — Shared Meetings Data Store & Summarizer Helper (Pure JavaScript)
+   Clario — Shared Meetings Data Store & FastAPI Client (Pure JavaScript)
    Shared across home.html, meetings.html, and meeting-detail.html
+   Connects to FastAPI + SQLite backend with graceful offline localStorage fallback
    ========================================================================== */
 
 (function (window) {
   const STORAGE_KEY = "clario_meetings_v1";
-  const API_BASE = ""; // Set to "http://127.0.0.1:8000" when FastAPI backend is running
+  const TOKEN_KEY = "clario_token";
+  const isLocalBackendOrigin =
+    window.location.protocol.startsWith("http") &&
+    ["8000"].includes(window.location.port);
+  const API_BASE = isLocalBackendOrigin ? "" : "http://127.0.0.1:8000";
 
   const ALLOWED_EXTENSIONS = [
     "mp3",
@@ -50,6 +55,47 @@
     return `${d} • ${t}`;
   };
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const apiFetch = async (path, options = {}) => {
+    const isFormData = options.body instanceof FormData;
+    const headers = {
+      ...getAuthHeaders(),
+      ...(isFormData ? {} : options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {}),
+    };
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: "include",
+    });
+    if (!res.ok) {
+      let msg = `Request failed (${res.status})`;
+      try {
+        const errData = await res.json();
+        if (errData?.detail) {
+          msg = Array.isArray(errData.detail)
+            ? errData.detail[0]?.msg || msg
+            : errData.detail;
+        }
+      } catch {
+        // Keep generic message
+      }
+      throw new Error(msg);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  };
+
+  const resolveMediaUrl = (url) => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    return `${API_BASE}${url}`;
+  };
+
   const buildPlainTextReport = (mtg) => {
     const lines = [
       "CLARIO AI — MEETING SUMMARY REPORT",
@@ -80,7 +126,7 @@
       "--------------------------------------------------",
       ...(mtg.tasks || []).map(
         (t) =>
-          `- [${t.completed ? "DONE" : t.priority.toUpperCase()}] ${t.title} — ${t.assignee} (Due: ${t.dueDate})`
+          `- [${t.completed ? "DONE" : String(t.priority || "MEDIUM").toUpperCase()}] ${t.title} — ${t.assignee} (Due: ${t.dueDate})`
       ),
       "",
       "5. FULL TRANSCRIPT",
@@ -127,13 +173,13 @@
       ],
       decisions: [
         {
-          text: "Ship Home, Meetings, and Meeting Details screens before connecting live backend.",
+          text: "Ship Home, Meetings, and Meeting Details screens connected to live FastAPI backend.",
           owner: "Abhinash",
           time: "09:15",
           seconds: 555,
         },
         {
-          text: "Expose FastAPI /api/meetings/summarize with CORS enabled for local development.",
+          text: "Expose FastAPI /api/v1/meetings/summarize with CORS enabled for local development.",
           owner: "Priya",
           time: "18:30",
           seconds: 1110,
@@ -150,7 +196,7 @@
         },
         {
           id: "t-101-2",
-          title: "Deploy FastAPI summarization & Whisper pipeline",
+          title: "Deploy FastAPI summarization & transcript pipeline",
           assignee: "Priya",
           priority: "Urgent",
           dueDate: "Nov 27, 2026",
@@ -176,19 +222,19 @@
           time: "00:45",
           seconds: 45,
           speaker: "Priya",
-          text: "Sounds good. I'll expose /api/meetings/summarize and return summary, decisions, tasks, and full transcript.",
+          text: "Sounds good. I'll expose /api/v1/meetings/summarize and return summary, decisions, tasks, and full transcript.",
         },
         {
           time: "09:15",
           seconds: 555,
           speaker: "Abhinash",
-          text: "Perfect. Let's ship Home, Meetings, and the individual Meeting Details page first so teammates can test immediately.",
+          text: "Perfect. Let's connect Home, Meetings, and Meeting Details directly to SQLite through FastAPI.",
         },
         {
           time: "18:30",
           seconds: 1110,
           speaker: "Rahul",
-          text: "I'll validate the AI prompt JSON schema and prepare a crisp 3-minute live demo script for judges.",
+          text: "I'll validate the transcript parser and prepare a crisp 3-minute live demo script for judges.",
         },
       ],
     },
@@ -217,7 +263,7 @@
           time: "08:40",
           seconds: 520,
           topic: "GitHub Branch Collaboration",
-          detail: "Frontend pushes to feat/intro-login-signup; backend pushes to feat/backend-api.",
+          detail: "Frontend pushes to feat/intro-login-signup; backend pushes to feat/login-signup-backend.",
         },
       ],
       decisions: [
@@ -342,8 +388,11 @@
       decisions: Array.isArray(raw.decisions) ? raw.decisions : [],
       tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
       transcript: Array.isArray(raw.transcript) ? raw.transcript : [],
-      summaryText: raw.summaryText || "",
+      summaryText: raw.summaryText || raw.summary_text || "",
+      audioUrl: raw.audioUrl || null,
+      originalFilename: raw.originalFilename || null,
       notified: Boolean(raw.notified),
+      _synced: Boolean(raw._synced),
     };
 
     if (mtg.status === "Completed" && !mtg.summary && mtg.summaryText) {
@@ -379,6 +428,145 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   };
 
+  /* ------------------------------------------------------------------------
+     Live Backend API Methods (with graceful offline fallback)
+  ------------------------------------------------------------------------ */
+  const getCurrentUser = async () => {
+    try {
+      return await apiFetch("/api/v1/auth/me");
+    } catch {
+      return null;
+    }
+  };
+
+  const logoutUser = async () => {
+    try {
+      await apiFetch("/api/v1/auth/logout", { method: "POST" });
+    } catch {
+      // ignore if offline
+    }
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem("clario_user");
+  };
+
+  const fetchMeetings = async (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.q) qs.set("q", params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    try {
+      const list = await apiFetch(`/api/v1/meetings${suffix}`);
+      if (Array.isArray(list)) {
+        const normalized = list.map((m) => normalizeMeeting({ ...m, _synced: true }));
+        if (!suffix) saveMeetings(normalized);
+        return { meetings: normalized, live: true };
+      }
+    } catch {
+      // Offline fallback below
+    }
+    return { meetings: loadMeetings(), live: false };
+  };
+
+  const fetchMeeting = async (id) => {
+    try {
+      const data = await apiFetch(`/api/v1/meetings/${encodeURIComponent(id)}`);
+      return { meeting: normalizeMeeting({ ...data, _synced: true }), live: true };
+    } catch {
+      const local = loadMeetings();
+      return { meeting: local.find((m) => m.id === id) || local[0] || null, live: false };
+    }
+  };
+
+  const createMeeting = async (payload) => {
+    try {
+      const created = await apiFetch("/api/v1/meetings", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      return normalizeMeeting({ ...created, _synced: true });
+    } catch {
+      return normalizeMeeting(payload);
+    }
+  };
+
+  const updateMeeting = async (id, patch) => {
+    try {
+      const updated = await apiFetch(`/api/v1/meetings/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return normalizeMeeting({ ...updated, _synced: true });
+    } catch {
+      return null;
+    }
+  };
+
+  const deleteMeeting = async (id) => {
+    try {
+      await apiFetch(`/api/v1/meetings/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const summarizeExistingMeeting = async (id) => {
+    try {
+      const updated = await apiFetch(`/api/v1/meetings/${encodeURIComponent(id)}/summarize`, {
+        method: "POST",
+      });
+      return normalizeMeeting({ ...updated, _synced: true });
+    } catch {
+      return null;
+    }
+  };
+
+  const createTask = async (meetingId, payload) => {
+    try {
+      return await apiFetch(`/api/v1/meetings/${encodeURIComponent(meetingId)}/tasks`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const updateTask = async (taskId, patch) => {
+    try {
+      return await apiFetch(`/api/v1/tasks/${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const deleteTask = async (taskId) => {
+    try {
+      await apiFetch(`/api/v1/tasks/${encodeURIComponent(taskId)}`, {
+        method: "DELETE",
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const fetchOverview = async () => {
+    try {
+      return await apiFetch("/api/v1/analytics/overview");
+    } catch {
+      return null;
+    }
+  };
+
+  const getExportUrl = (meetingId, fmt = "txt") =>
+    `${API_BASE}/api/v1/meetings/${encodeURIComponent(meetingId)}/export?fmt=${encodeURIComponent(fmt)}`;
+
   const buildGeneratedMeetingPayload = async ({
     title,
     fileName,
@@ -389,23 +577,24 @@
     durationSeconds = 750,
     fileObj = null,
   }) => {
-    if (API_BASE && fileObj) {
+    if (fileObj) {
       try {
         const fd = new FormData();
         fd.append("file", fileObj);
         fd.append("title", title);
-        const res = await fetch(`${API_BASE}/api/meetings/summarize`, {
+        fd.append("source_type", sourceType);
+        fd.append("platform", platform);
+        fd.append("duration", duration);
+        fd.append("save", "true");
+        const data = await apiFetch("/api/v1/meetings/summarize", {
           method: "POST",
           body: fd,
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.summary) {
-            return normalizeMeeting({ ...data, title, format: fileFormat, sourceType });
-          }
+        if (data && data.id) {
+          return normalizeMeeting({ ...data, _synced: true });
         }
       } catch {
-        // Fallback to structured frontend demo output
+        // Fallback to structured frontend demo output if backend is offline
       }
     }
 
@@ -419,9 +608,9 @@
       duration,
       durationSeconds,
       platform,
-      participants: ["Abhinash (Host)", "Team Member 1", "Team Member 2"],
+      participants: ["Host", "Team Member 1", "Team Member 2"],
       status: "Completed",
-      summary: `Clario AI analyzed "${title}" (${fileName}) and generated a structured overview of discussion milestones, confirmed decisions, and prioritized follow-up tasks. Connect the FastAPI AI backend to replace this demo preview with live speech-to-text transcription.`,
+      summary: `Clario AI analyzed "${title}" (${fileName}) in offline preview mode. Start the FastAPI backend to store recordings and extract real transcripts.`,
       discussionPoints: [
         {
           time: "00:25",
@@ -445,32 +634,18 @@
       decisions: [
         {
           text: `Approved execution plan and task priorities discussed during ${title}.`,
-          owner: "Abhinash",
+          owner: "Host",
           time: "06:15",
           seconds: 375,
-        },
-        {
-          text: "Track all assigned action items inside Clario Meetings & Tasks.",
-          owner: "Team",
-          time: "10:05",
-          seconds: 605,
         },
       ],
       tasks: [
         {
           id: `t-${Date.now()}-1`,
           title: `Review and share "${title}" summary with stakeholders`,
-          assignee: "Abhinash",
+          assignee: "Host",
           priority: "Urgent",
           dueDate: "Tomorrow",
-          completed: false,
-        },
-        {
-          id: `t-${Date.now()}-2`,
-          title: "Follow up on open dependencies raised in meeting",
-          assignee: "Team Member 1",
-          priority: "Important",
-          dueDate: "This Week",
           completed: false,
         },
       ],
@@ -478,20 +653,8 @@
         {
           time: "00:10",
           seconds: 10,
-          speaker: "Abhinash (Host)",
+          speaker: "Host",
           text: `Thanks for joining ${title}. Let's review our top priorities and finalize action items.`,
-        },
-        {
-          time: "04:10",
-          seconds: 250,
-          speaker: "Team Member 1",
-          text: "Our main dependency is ready to test; I can take ownership of resolving the follow-up items this week.",
-        },
-        {
-          time: "06:15",
-          seconds: 375,
-          speaker: "Abhinash (Host)",
-          text: "Great — let's lock that decision in and track every urgent deadline in Clario.",
         },
       ],
     });
@@ -519,15 +682,31 @@
 
   window.ClarioStore = {
     STORAGE_KEY,
+    TOKEN_KEY,
     API_BASE,
     ALLOWED_EXTENSIONS,
     MAX_FILE_BYTES,
+    apiFetch,
+    resolveMediaUrl,
     formatNowLabel,
     formatIsoToLabel,
     buildPlainTextReport,
     normalizeMeeting,
     loadMeetings,
     saveMeetings,
+    getCurrentUser,
+    logoutUser,
+    fetchMeetings,
+    fetchMeeting,
+    createMeeting,
+    updateMeeting,
+    deleteMeeting,
+    summarizeExistingMeeting,
+    createTask,
+    updateTask,
+    deleteTask,
+    fetchOverview,
+    getExportUrl,
     buildGeneratedMeetingPayload,
     downloadTextFile,
   };

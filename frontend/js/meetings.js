@@ -343,13 +343,14 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
       item.querySelector("strong").textContent = task.title;
 
-      item.querySelector("input").addEventListener("change", (e) => {
+      item.querySelector("input").addEventListener("change", async (e) => {
         const parentMtg = meetings.find((m) => m.id === task.meetingId);
         if (!parentMtg) return;
         const target = (parentMtg.tasks || []).find((t) => t.id === task.id);
         if (target) {
           target.completed = e.target.checked;
           Store.saveMeetings(meetings);
+          await Store.updateTask(target.id, { completed: target.completed });
           renderOverview();
           renderTaskBreakdownModal();
         }
@@ -424,7 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
     openFloatingRecorder();
   });
 
-  scheduleMeetingForm.addEventListener("submit", (e) => {
+  scheduleMeetingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     scheduleErrorMsg.textContent = "";
 
@@ -450,11 +451,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ? participantsRaw.split(",").map((s) => s.trim()).filter(Boolean)
       : ["Abhinash"];
 
-    const scheduledMeeting = Store.normalizeMeeting({
-      id: `mtg-${Date.now()}`,
+    const scheduledMeeting = await Store.createMeeting({
       title,
       dateLabel: Store.formatIsoToLabel(scheduledIso),
-      createdAt: new Date().toISOString(),
       scheduledIso,
       reminderMinutes,
       sourceType: "Scheduled",
@@ -506,6 +505,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (nowMs >= targetMs - leadMs && nowMs <= targetMs + 15 * 60 * 1000) {
         m.notified = true;
         changed = true;
+        Store.updateMeeting(m.id, { notified: true });
         showMeetingAheadPopup(m);
       }
     });
@@ -674,20 +674,18 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   clearFileBtn.addEventListener("click", resetImportModal);
 
-  savePendingBtn.addEventListener("click", () => {
+  savePendingBtn.addEventListener("click", async () => {
     if (!selectedFile) return;
     const ext = (selectedFile.name.split(".").pop() || "FILE").toUpperCase();
     const title = meetingTitleInput.value.trim() || selectedFile.name;
-    meetings.unshift(
-      Store.normalizeMeeting({
-        id: `mtg-${Date.now()}`,
-        title,
-        dateLabel: Store.formatNowLabel(),
-        sourceType: selectedSourceType,
-        format: ext,
-        status: "Pending",
-      })
-    );
+    const saved = await Store.createMeeting({
+      title,
+      dateLabel: Store.formatNowLabel(),
+      sourceType: selectedSourceType,
+      format: ext,
+      status: "Pending",
+    });
+    meetings.unshift(saved);
     Store.saveMeetings(meetings);
     renderOverview();
     renderMeetingsList();
@@ -756,9 +754,18 @@ document.addEventListener("DOMContentLoaded", () => {
     Store.downloadTextFile(pendingDraftMeeting.title, generatedDocTextarea.value);
   });
 
-  confirmSaveMeetingBtn.addEventListener("click", () => {
+  confirmSaveMeetingBtn.addEventListener("click", async () => {
     if (!pendingDraftMeeting) return;
     pendingDraftMeeting.summaryText = generatedDocTextarea.value;
+    if (pendingDraftMeeting._synced) {
+      const updated = await Store.updateMeeting(pendingDraftMeeting.id, {
+        summaryText: pendingDraftMeeting.summaryText,
+      });
+      if (updated) pendingDraftMeeting = updated;
+    } else {
+      pendingDraftMeeting = await Store.createMeeting(pendingDraftMeeting);
+    }
+    meetings = meetings.filter((m) => m.id !== pendingDraftMeeting.id);
     meetings.unshift(pendingDraftMeeting);
     Store.saveMeetings(meetings);
     renderOverview();
@@ -991,7 +998,15 @@ document.addEventListener("DOMContentLoaded", () => {
     openFloatingRecorder();
   }
 
-  // Initial render
+  // Initial render (instant from cache, then synced with live backend)
   renderOverview();
   renderMeetingsList();
+  Store.fetchMeetings().then((res) => {
+    if (res.live) {
+      meetings = res.meetings;
+      renderOverview();
+      renderMeetingsList();
+      checkUpcomingReminders();
+    }
+  });
 });

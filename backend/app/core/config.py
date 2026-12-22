@@ -44,12 +44,23 @@ class Settings(BaseSettings):
     SMS_PROVIDER: Literal["console"] = "console"
 
     # Frontend URLs & CORS
-    FRONTEND_URL: str = "http://localhost:3000"
-    FRONTEND_LOGIN_URL: str = "http://localhost:3000/login"
-    FRONTEND_SUCCESS_REDIRECT: str = "http://localhost:3000/meetings"
+    FRONTEND_URL: str = "http://127.0.0.1:8000"
+    FRONTEND_LOGIN_URL: str = "http://127.0.0.1:8000/login.html"
+    FRONTEND_SUCCESS_REDIRECT: str = "http://127.0.0.1:8000/home.html"
     CORS_ORIGINS: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+        default_factory=lambda: [
+            "http://127.0.0.1:8000",
+            "http://localhost:8000",
+            "http://127.0.0.1:5500",
+            "http://localhost:5500",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
     )
+
+    # Local Uploads (free & open source disk storage)
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_BYTES: int = 200 * 1024 * 1024  # 200 MB
 
     # Google OAuth 2.0 / OIDC
     GOOGLE_CLIENT_ID: str = ""

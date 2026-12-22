@@ -201,14 +201,19 @@ document.addEventListener("DOMContentLoaded", () => {
       actionBtn.onclick = async () => {
         actionBtn.disabled = true;
         actionBtn.textContent = "Generating...";
-        const generated = await Store.buildGeneratedMeetingPayload({
-          title: meeting.title,
-          fileName: `${meeting.title}.${(meeting.format || "wav").toLowerCase()}`,
-          fileFormat: meeting.format || "WAV",
-          sourceType: meeting.sourceType,
-          platform: meeting.platform,
-        });
-        meeting = Store.normalizeMeeting({ ...generated, id: meeting.id, dateLabel: meeting.dateLabel });
+        const backendUpdated = await Store.summarizeExistingMeeting(meeting.id);
+        if (backendUpdated) {
+          meeting = backendUpdated;
+        } else {
+          const generated = await Store.buildGeneratedMeetingPayload({
+            title: meeting.title,
+            fileName: `${meeting.title}.${(meeting.format || "wav").toLowerCase()}`,
+            fileFormat: meeting.format || "WAV",
+            sourceType: meeting.sourceType,
+            platform: meeting.platform,
+          });
+          meeting = Store.normalizeMeeting({ ...generated, id: meeting.id, dateLabel: meeting.dateLabel });
+        }
         persistCurrentMeeting();
         actionBtn.disabled = false;
         renderAllSections();
@@ -318,9 +323,10 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="priority-badge ${prioCls}">${task.priority}</span>
       `;
       row.querySelector("strong").textContent = task.title;
-      row.querySelector("input").addEventListener("change", (e) => {
+      row.querySelector("input").addEventListener("change", async (e) => {
         task.completed = e.target.checked;
         persistCurrentMeeting();
+        await Store.updateTask(task.id, { completed: task.completed });
         renderTasks();
       });
       container.appendChild(row);
@@ -363,6 +369,30 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const attachBackendAudioIfAvailable = () => {
+    if (!meeting || !meeting.audioUrl) return;
+    const ext = (meeting.format || "").toLowerCase();
+    if (!["mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov"].includes(ext)) return;
+    realAudioEl.src = Store.resolveMediaUrl(meeting.audioUrl);
+    hasRealAudio = true;
+    audioPlaybackNote.textContent = `Streaming saved backend media: ${meeting.originalFilename || meeting.title}`;
+    realAudioEl.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (Number.isFinite(realAudioEl.duration) && realAudioEl.duration > 0) {
+          totalSec = Math.max(1, Math.floor(realAudioEl.duration));
+          syncPlayerUI();
+        }
+      },
+      { once: true }
+    );
+    realAudioEl.addEventListener("timeupdate", () => {
+      currentSec = realAudioEl.currentTime;
+      syncPlayerUI();
+    });
+    realAudioEl.addEventListener("ended", pausePlayback);
+  };
+
   const renderAllSections = () => {
     totalSec = meeting.durationSeconds || 900;
     renderMeetingHeader();
@@ -393,9 +423,13 @@ document.addEventListener("DOMContentLoaded", () => {
     detailSummaryText.hidden = false;
   });
 
-  document.getElementById("saveSummaryEditBtn").addEventListener("click", () => {
+  document.getElementById("saveSummaryEditBtn").addEventListener("click", async () => {
     meeting.summary = summaryEditArea.value.trim();
     persistCurrentMeeting();
+    await Store.updateMeeting(meeting.id, {
+      summary: meeting.summary,
+      summaryText: Store.buildPlainTextReport(meeting),
+    });
     renderSummary();
     summaryEditWrap.hidden = true;
     detailSummaryText.hidden = false;
@@ -409,7 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderTasks();
   });
 
-  document.getElementById("addTaskForm").addEventListener("submit", (e) => {
+  document.getElementById("addTaskForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const titleInput = document.getElementById("newTaskTitle");
     const assigneeInput = document.getElementById("newTaskAssignee");
@@ -418,15 +452,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = titleInput.value.trim();
     if (!title) return;
 
-    meeting.tasks = meeting.tasks || [];
-    meeting.tasks.unshift({
-      id: `t-${Date.now()}`,
+    const payload = {
       title,
       assignee: assigneeInput.value.trim() || "Unassigned",
       priority: prioritySelect.value,
       dueDate: "Upcoming",
       completed: false,
-    });
+    };
+    const created = await Store.createTask(meeting.id, payload);
+    meeting.tasks = meeting.tasks || [];
+    meeting.tasks.unshift(created || { id: `t-${Date.now()}`, ...payload });
     persistCurrentMeeting();
     titleInput.value = "";
     renderTasks();
@@ -448,8 +483,26 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("downloadReportBtn").addEventListener("click", () => {
-    Store.downloadTextFile(meeting.title, Store.buildPlainTextReport(meeting));
+    if (meeting._synced) {
+      window.open(Store.getExportUrl(meeting.id, "txt"), "_blank");
+    } else {
+      Store.downloadTextFile(meeting.title, Store.buildPlainTextReport(meeting));
+    }
   });
 
   renderAllSections();
+  attachBackendAudioIfAvailable();
+  if (meetingId) {
+    Store.fetchMeeting(meetingId).then((res) => {
+      if (res.live && res.meeting) {
+        meeting = res.meeting;
+        const idx = meetings.findIndex((m) => m.id === meeting.id);
+        if (idx >= 0) meetings[idx] = meeting;
+        else meetings.unshift(meeting);
+        Store.saveMeetings(meetings);
+        renderAllSections();
+        attachBackendAudioIfAvailable();
+      }
+    });
+  }
 });
