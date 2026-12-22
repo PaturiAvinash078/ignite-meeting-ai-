@@ -44,11 +44,22 @@ class Settings(BaseSettings):
     SMS_PROVIDER: Literal["console"] = "console"
 
     # Frontend URLs & CORS
-    FRONTEND_URL: str = "http://localhost:3000"
-    FRONTEND_LOGIN_URL: str = "http://localhost:3000/login"
-    FRONTEND_SUCCESS_REDIRECT: str = "http://localhost:3000/meetings"
+    FRONTEND_URL: str = "http://127.0.0.1:5500/frontend"
+    FRONTEND_LOGIN_URL: str = "http://127.0.0.1:5500/frontend/login.html"
+    FRONTEND_SUCCESS_REDIRECT: str = "http://127.0.0.1:5500/frontend/home.html"
     CORS_ORIGINS: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+        default_factory=lambda: [
+            "http://localhost:5500",
+            "http://127.0.0.1:5500",
+            "http://localhost:5501",
+            "http://127.0.0.1:5501",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+        ]
     )
 
     # Google OAuth 2.0 / OIDC
@@ -60,6 +71,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
+
+    # Optional AI Engine (Gemini API for live audio/transcript summarization)
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    UPLOAD_DIR: str = "uploads"
 
     @property
     def google_oauth_enabled(self) -> bool:

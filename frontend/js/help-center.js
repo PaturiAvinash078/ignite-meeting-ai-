@@ -619,7 +619,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (supportForm) {
-    supportForm.addEventListener("submit", (event) => {
+    supportForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const email = supportEmail.value.trim();
       const message = supportMessage.value.trim();
@@ -640,6 +640,21 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       supportFeedback.classList.remove("is-error");
+      if (window.ClarioAPI) {
+        try {
+          const resp = await window.ClarioAPI.apiFetch("/support", {
+            method: "POST",
+            body: JSON.stringify({ category, email, message }),
+          });
+          supportFeedback.textContent =
+            resp.message || `Received your ${category} — saved to Clario support queue.`;
+          supportForm.reset();
+          return;
+        } catch {
+          // Fallback cleanly if backend is offline
+        }
+      }
+
       supportFeedback.textContent = `Received your ${category} — our support team will reply to ${email} shortly.`;
       supportForm.reset();
     });

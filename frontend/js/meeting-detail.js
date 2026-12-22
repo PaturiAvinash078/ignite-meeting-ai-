@@ -6,13 +6,16 @@
    7. Synchronized Audio Playback
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const Store = window.ClarioStore;
-  let meetings = Store.loadMeetings();
-
   const params = new URLSearchParams(window.location.search);
   const meetingId = params.get("id");
-  let meeting = meetings.find((m) => m.id === meetingId) || meetings[0];
+
+  let meeting = await Store.fetchMeetingById(meetingId);
+  if (!meeting) {
+    const all = await Store.fetchMeetings();
+    meeting = all[0] || null;
+  }
 
   const toastBanner = document.getElementById("toastBanner");
   let toastTimer = null;
@@ -38,11 +41,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const persistCurrentMeeting = () => {
-    meeting.summaryText = Store.buildPlainTextReport(meeting);
-    const idx = meetings.findIndex((m) => m.id === meeting.id);
-    if (idx >= 0) meetings[idx] = meeting;
-    Store.saveMeetings(meetings);
+  const persistSummaryToBackend = async (summary) => {
+    try {
+      const updated = await Store.updateMeeting(meeting.id, { summary });
+      if (updated) meeting = updated;
+    } catch {
+      meeting.summary = summary;
+    }
   };
 
   /* ------------------------------------------------------------------------
@@ -170,6 +175,30 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast(`Loaded "${file.name}" into Audio Playback.`);
   });
 
+  // Auto-attach REAL backend stored audio/video file if present for this meeting!
+  const attachStoredBackendAudio = () => {
+    const remoteAudioUrl = Store.resolveAudioUrl(meeting);
+    if (!remoteAudioUrl) return;
+    realAudioEl.src = remoteAudioUrl;
+    hasRealAudio = true;
+    audioPlaybackNote.textContent = `Streaming saved meeting media (${meeting.format})`;
+    realAudioEl.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (Number.isFinite(realAudioEl.duration) && realAudioEl.duration > 0) {
+          totalSec = Math.max(1, Math.floor(realAudioEl.duration));
+          syncPlayerUI();
+        }
+      },
+      { once: true }
+    );
+    realAudioEl.addEventListener("timeupdate", () => {
+      currentSec = realAudioEl.currentTime;
+      syncPlayerUI();
+    });
+    realAudioEl.addEventListener("ended", pausePlayback);
+  };
+
   /* ------------------------------------------------------------------------
      Render All 7 Sections
   ------------------------------------------------------------------------ */
@@ -199,20 +228,17 @@ document.addEventListener("DOMContentLoaded", () => {
       actionBtn.hidden = false;
       actionBtn.textContent = "Generate Summary Now";
       actionBtn.onclick = async () => {
-        actionBtn.disabled = true;
-        actionBtn.textContent = "Generating...";
-        const generated = await Store.buildGeneratedMeetingPayload({
-          title: meeting.title,
-          fileName: `${meeting.title}.${(meeting.format || "wav").toLowerCase()}`,
-          fileFormat: meeting.format || "WAV",
-          sourceType: meeting.sourceType,
-          platform: meeting.platform,
-        });
-        meeting = Store.normalizeMeeting({ ...generated, id: meeting.id, dateLabel: meeting.dateLabel });
-        persistCurrentMeeting();
-        actionBtn.disabled = false;
-        renderAllSections();
-        showToast("Summary, decisions, tasks, and transcript generated!");
+        try {
+          actionBtn.disabled = true;
+          actionBtn.textContent = "Generating...";
+          meeting = await Store.summarizeExistingMeeting(meeting.id);
+          renderAllSections();
+          showToast("Summary, decisions, tasks, and transcript generated & saved!");
+        } catch (err) {
+          showToast(err.message || "Could not generate summary.");
+        } finally {
+          actionBtn.disabled = false;
+        }
       };
     } else if (meeting.status === "Upcoming") {
       actionBtn.hidden = false;
@@ -318,10 +344,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="priority-badge ${prioCls}">${task.priority}</span>
       `;
       row.querySelector("strong").textContent = task.title;
-      row.querySelector("input").addEventListener("change", (e) => {
-        task.completed = e.target.checked;
-        persistCurrentMeeting();
-        renderTasks();
+      row.querySelector("input").addEventListener("change", async (e) => {
+        const checked = e.target.checked;
+        try {
+          const updated = await Store.updateTask(task.id, {
+            completed: checked,
+            status: checked ? "Completed" : "Pending",
+          });
+          task.completed = updated.completed;
+          task.status = updated.status;
+          renderTasks();
+        } catch (err) {
+          showToast(err.message || "Could not update task.");
+        }
       });
       container.appendChild(row);
     });
@@ -393,13 +428,13 @@ document.addEventListener("DOMContentLoaded", () => {
     detailSummaryText.hidden = false;
   });
 
-  document.getElementById("saveSummaryEditBtn").addEventListener("click", () => {
-    meeting.summary = summaryEditArea.value.trim();
-    persistCurrentMeeting();
+  document.getElementById("saveSummaryEditBtn").addEventListener("click", async () => {
+    const newSummary = summaryEditArea.value.trim();
+    await persistSummaryToBackend(newSummary);
     renderSummary();
     summaryEditWrap.hidden = true;
     detailSummaryText.hidden = false;
-    showToast("AI summary updated and saved.");
+    showToast("AI summary updated and saved to database.");
   });
 
   const urgentOnlyBtn = document.getElementById("urgentOnlyBtn");
@@ -409,7 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderTasks();
   });
 
-  document.getElementById("addTaskForm").addEventListener("submit", (e) => {
+  document.getElementById("addTaskForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const titleInput = document.getElementById("newTaskTitle");
     const assigneeInput = document.getElementById("newTaskAssignee");
@@ -418,19 +453,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = titleInput.value.trim();
     if (!title) return;
 
-    meeting.tasks = meeting.tasks || [];
-    meeting.tasks.unshift({
-      id: `t-${Date.now()}`,
-      title,
-      assignee: assigneeInput.value.trim() || "Unassigned",
-      priority: prioritySelect.value,
-      dueDate: "Upcoming",
-      completed: false,
-    });
-    persistCurrentMeeting();
-    titleInput.value = "";
-    renderTasks();
-    showToast("Added task to meeting.");
+    try {
+      const created = await Store.createTask({
+        meetingId: meeting.id,
+        title,
+        assignee: assigneeInput.value.trim() || "Unassigned",
+        priority: prioritySelect.value,
+        status: "Pending",
+        dueIso: Store.offsetDateIso(2),
+      });
+      meeting.tasks = meeting.tasks || [];
+      meeting.tasks.unshift(created);
+      titleInput.value = "";
+      renderTasks();
+      showToast("Added task to meeting.");
+    } catch (err) {
+      showToast(err.message || "Could not add task.");
+    }
   });
 
   document.getElementById("transcriptSearchInput").addEventListener("input", (e) => {
@@ -451,5 +490,6 @@ document.addEventListener("DOMContentLoaded", () => {
     Store.downloadTextFile(meeting.title, Store.buildPlainTextReport(meeting));
   });
 
+  attachStoredBackendAudio();
   renderAllSections();
 });

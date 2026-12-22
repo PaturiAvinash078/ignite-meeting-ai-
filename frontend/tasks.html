@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Tasks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/meetings.css" />
+  <link rel="stylesheet" href="css/tasks.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+</head>
+<body>
+  <!-- =========================================================
+       DEADLINE REMINDER NOTIFICATION POPUP
+  ========================================================= -->
+  <div class="meeting-alert-popup" id="deadlineAlertPopup" hidden role="alertdialog" aria-labelledby="deadlineAlertTitle">
+    <span class="alert-popup-eyebrow" style="color:#f87171;">
+      <span class="rec-pulse-dot" style="background:#ef4444;"></span>
+      Deadline Reminder
+    </span>
+    <h4 id="deadlineAlertTitle">Approaching / Overdue Tasks</h4>
+    <p id="deadlineAlertBody">You have high-priority deadlines that need attention.</p>
+    <div class="alert-popup-actions">
+      <button type="button" class="btn-primary-white" id="alertInspectDeadlinesBtn">View Urgent Tasks</button>
+      <button type="button" class="btn-secondary-dark" id="alertDismissDeadlineBtn">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APP SHELL (SIDEBAR + TASKS WORKSPACE)
+  ========================================================= -->
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-top">
+        <a href="home.html" class="sidebar-brand" aria-label="Clario Home">
+          <svg class="sidebar-brand-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="tskCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f2f2f2" />
+                <stop offset="48%" stop-color="#a8a8a8" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+            </defs>
+            <path d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6" stroke="url(#tskCGrad)" stroke-width="9.5" stroke-linecap="round" />
+            <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+            <path d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="sidebar-brand-text">Lario</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="home.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Home</span>
+          </a>
+          <a href="meetings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Meetings</span>
+          </a>
+          <a href="tasks.html" class="sidebar-link active">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Tasks</span>
+          </a>
+          <a href="analytics.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Analytics</span>
+          </a>
+          <a href="settings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-promo">
+        <div class="promo-dot" aria-hidden="true"></div>
+        <strong>Smarter Meetings.</strong>
+        <span>Greater Productivity.</span>
+      </div>
+    </aside>
+
+    <!-- MAIN TASKS WORKSPACE -->
+    <main class="main-workspace">
+      <div class="ambient-orb-lg" aria-hidden="true"></div>
+      <div class="ambient-orb-sm" aria-hidden="true"></div>
+
+      <!-- 1. TOP SEARCH BAR + REMINDERS BELL + NEW TASK -->
+      <header class="workspace-topbar">
+        <form class="search-form" id="tasksSearchForm" role="search">
+          <span class="search-pill-dot" aria-hidden="true"></span>
+          <input
+            type="search"
+            id="tasksSearchInput"
+            class="search-input"
+            placeholder="Search tasks, meetings, assignees, priority..."
+            aria-label="Search tasks"
+          />
+          <button type="submit" class="search-submit-btn" aria-label="Search tasks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.65" y1="16.65" x2="21" y2="21" />
+            </svg>
+          </button>
+        </form>
+
+        <div class="tasks-topbar-actions">
+          <button type="button" class="reminder-bell-btn" id="openRemindersBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span>Reminders</span>
+            <span class="reminder-count-dot" id="reminderCountBadge">0</span>
+          </button>
+
+          <button type="button" class="btn-primary-white" id="openAddTaskModalBtn">
+            + New Task
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. FOUR TASK OVERVIEW CARDS WITH REPRESENTING SYMBOLS -->
+      <section aria-label="Task Overview">
+        <div class="task-stats-grid">
+          <!-- Total Tasks -->
+          <button type="button" class="task-stat-card is-selected" data-stat-filter="all">
+            <div class="stat-head-row">
+              <span class="stat-label">Total Tasks</span>
+              <span class="stat-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" />
+                  <line x1="9" y1="12" x2="15" y2="12" />
+                  <line x1="9" y1="16" x2="13" y2="16" />
+                </svg>
+              </span>
+            </div>
+            <span class="stat-value" id="statTotalTasks">0</span>
+            <span class="stat-sub" id="statDeadlineSummary">0 overdue &bull; 0 due soon</span>
+          </button>
+
+          <!-- Pending Tasks -->
+          <button type="button" class="task-stat-card" data-stat-filter="Pending">
+            <div class="stat-head-row">
+              <span class="stat-label">Pending Tasks</span>
+              <span class="stat-symbol sym-pending" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="9" />
+                  <polyline points="12 7 12 12 15 14" />
+                </svg>
+              </span>
+            </div>
+            <span class="stat-value" id="statPendingTasks">0</span>
+            <span class="stat-sub">Awaiting start</span>
+          </button>
+
+          <!-- In Progress Tasks -->
+          <button type="button" class="task-stat-card" data-stat-filter="In Progress">
+            <div class="stat-head-row">
+              <span class="stat-label">In Progress</span>
+              <span class="stat-symbol sym-progress" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                  <polyline points="21 3 21 9 15 9" />
+                </svg>
+              </span>
+            </div>
+            <span class="stat-value" id="statInProgressTasks">0</span>
+            <span class="stat-sub">Actively underway</span>
+          </button>
+
+          <!-- Completed Tasks -->
+          <button type="button" class="task-stat-card" data-stat-filter="Completed">
+            <div class="stat-head-row">
+              <span class="stat-label">Completed Tasks</span>
+              <span class="stat-symbol sym-completed" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              </span>
+            </div>
+            <span class="stat-value" id="statCompletedTasks">0</span>
+            <span class="stat-sub" id="statCompletionRate">0% completion rate</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. TASK MANAGEMENT TOOLBAR (FILTERS + DEADLINE IMPORTANCE LEGEND) -->
+      <section class="tasks-toolbar" aria-label="Task Filters">
+        <div class="global-filter-pills" role="tablist" aria-label="Filter tasks by status">
+          <button type="button" class="dark-filter-pill active" data-global-filter="all">All</button>
+          <button type="button" class="dark-filter-pill" data-global-filter="Pending">Pending</button>
+          <button type="button" class="dark-filter-pill" data-global-filter="In Progress">In Progress</button>
+          <button type="button" class="dark-filter-pill" data-global-filter="Completed">Completed</button>
+        </div>
+
+        <div class="deadline-legend" aria-label="Deadline importance legend">
+          <span class="legend-dot"><i style="background:#dc2626;"></i> Overdue (Critical)</span>
+          <span class="legend-dot"><i style="background:#d97706;"></i> Due &le; 48h (Important)</span>
+          <span class="legend-dot"><i style="background:#525252;"></i> Upcoming</span>
+        </div>
+      </section>
+
+      <!-- 5. TASK MANAGEMENT — GROUPED BY MEETING (WITH CHECKBOXES & PER-MEETING TABS) -->
+      <section class="meeting-task-groups" id="meetingTaskGroups" aria-label="Tasks Grouped by Meeting">
+        <!-- Rendered dynamically by js/tasks.js -->
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       TASK DETAILS MODAL (DESCRIPTION, SOURCE MEETING, ASSIGNEE, DEADLINE, STATUS)
+  ========================================================= -->
+  <div class="modal-backdrop" id="taskDetailBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="taskDetailModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="taskDetailModalTitle">Task Details</h3>
+          <p id="taskDetailSourceLine">Source Meeting</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeTaskDetailBtn" aria-label="Close task details">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <form class="schedule-form" id="taskDetailForm">
+          <div class="schedule-field">
+            <label for="detailTaskTitle">Task Name</label>
+            <input type="text" id="detailTaskTitle" required />
+          </div>
+
+          <div class="schedule-field">
+            <label for="detailTaskDesc">Description</label>
+            <textarea id="detailTaskDesc" rows="3"></textarea>
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="detailTaskAssignee">Assigned Person</label>
+              <input type="text" id="detailTaskAssignee" required />
+            </div>
+            <div class="schedule-field">
+              <label for="detailTaskDeadline">Deadline</label>
+              <input type="date" id="detailTaskDeadline" required />
+            </div>
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="detailTaskPriority">Priority</label>
+              <select id="detailTaskPriority">
+                <option value="Urgent">Urgent</option>
+                <option value="Important">Important</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="schedule-field">
+              <label for="detailTaskStatus">Progress Status</label>
+              <select id="detailTaskStatus">
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="detailQuoteWrap" class="commitment-quote" hidden></div>
+
+          <div class="modal-actions" style="justify-content:space-between;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="meeting-detail.html" id="detailSourceMeetingLink" class="btn-secondary-dark" style="display:inline-flex;align-items:center;">
+                Open Source Meeting &rarr;
+              </a>
+              <button type="button" class="btn-secondary-dark" id="deleteTaskBtn" style="color:#fca5a5;border-color:rgba(239,68,68,0.4);">
+                Delete Task
+              </button>
+            </div>
+            <button type="submit" class="btn-primary-white">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADD NEW TASK MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="addTaskBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="addTaskModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="addTaskModalTitle">Create New Task</h3>
+          <p>Assign a task directly under any meeting with deadline tracking.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeAddTaskBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <form class="schedule-form" id="createTaskForm">
+          <div class="schedule-field">
+            <label for="createTaskMeeting">Source Meeting *</label>
+            <select id="createTaskMeeting" required></select>
+          </div>
+
+          <div class="schedule-field">
+            <label for="createTaskTitle">Task Name *</label>
+            <input type="text" id="createTaskTitle" placeholder="e.g., Finalize backend API docs" required />
+          </div>
+
+          <div class="schedule-field">
+            <label for="createTaskDesc">Description</label>
+            <textarea id="createTaskDesc" rows="2" placeholder="Add helpful context or acceptance criteria..."></textarea>
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="createTaskAssignee">Assignee *</label>
+              <input type="text" id="createTaskAssignee" value="Abhinash" required />
+            </div>
+            <div class="schedule-field">
+              <label for="createTaskDeadline">Deadline *</label>
+              <input type="date" id="createTaskDeadline" required />
+            </div>
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="createTaskPriority">Priority</label>
+              <select id="createTaskPriority">
+                <option value="Urgent">Urgent</option>
+                <option value="Important" selected>Important</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="schedule-field">
+              <label for="createTaskStatus">Initial Status</label>
+              <select id="createTaskStatus">
+                <option value="Pending" selected>Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn-primary-white">Add Task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       REMINDERS & IGNORED CASUAL LINES INFO MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="infoModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="infoModalTitle">Upcoming Deadline Reminders</h3>
+          <p id="infoModalSubtitle">Tasks requiring immediate attention</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeInfoModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-step">
+        <div class="breakdown-list" id="infoModalList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/meetings-store.js"></script>
+  <script src="js/tasks.js"></script>
+</body>
+</html>

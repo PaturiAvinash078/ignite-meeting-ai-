@@ -1,0 +1,478 @@
+/* ==========================================================================
+   Clario — Settings Page Stylesheet
+   Strict Monochrome Black / White / Gray Theme + Clean Light Mode Support
+   ========================================================================== */
+
+:root {
+  --set-bg: #000000;
+  --set-card: #0e0e0e;
+  --set-input: #080808;
+  --set-border: rgba(255, 255, 255, 0.13);
+  --set-border-hover: rgba(255, 255, 255, 0.3);
+  --set-text: #ffffff;
+  --set-muted: #9e9e9e;
+  --set-soft: #d4d4d4;
+  --set-btn-surface: #b8b8b8;
+  --set-btn-text: #000000;
+  --set-toggle-off: #2b2b2b;
+  --set-toggle-on: #ffffff;
+  --set-knob-off: #a3a3a3;
+  --set-knob-on: #000000;
+}
+
+/* Monochrome Light Mode when user switches Theme -> Light */
+html[data-theme="light"] {
+  --set-bg: #f4f4f4;
+  --set-card: #ffffff;
+  --set-input: #f8f8f8;
+  --set-border: rgba(0, 0, 0, 0.14);
+  --set-border-hover: rgba(0, 0, 0, 0.35);
+  --set-text: #111111;
+  --set-muted: #555555;
+  --set-soft: #2c2c2c;
+  --set-btn-surface: #141414;
+  --set-btn-text: #ffffff;
+  --set-toggle-off: #d4d4d4;
+  --set-toggle-on: #111111;
+  --set-knob-off: #ffffff;
+  --set-knob-on: #ffffff;
+}
+
+html[data-theme="light"] body,
+html[data-theme="light"] .app-shell,
+html[data-theme="light"] .settings-workspace {
+  background-color: var(--set-bg);
+  color: var(--set-text);
+}
+
+html[data-theme="light"] .sidebar {
+  background-color: #ffffff;
+  border-right-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .sidebar-link {
+  color: #333333;
+}
+
+html[data-theme="light"] .sidebar-link:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #000000;
+}
+
+html[data-theme="light"] .sidebar-link.active {
+  background-color: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .nav-dot-icon {
+  background-color: #141414;
+}
+
+html[data-theme="light"] .sidebar-link.active .nav-dot-icon {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .sidebar-promo {
+  background-color: #e8e8e8;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme="light"] .modal-dialog {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #111111;
+}
+
+html[data-theme="light"] .modal-header h3 {
+  color: #111111;
+}
+
+html[data-theme="light"] .modal-close-btn {
+  color: #333333;
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+.settings-workspace {
+  background-color: var(--set-bg);
+  color: var(--set-text);
+  gap: 20px;
+}
+
+/* ==========================================================================
+   PAGE HEADER
+   ========================================================================== */
+.settings-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.settings-header h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.1rem);
+  font-weight: 700;
+  color: var(--set-text);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.settings-header p {
+  font-size: 0.92rem;
+  color: var(--set-muted);
+}
+
+/* ==========================================================================
+   SETTINGS CARDS & STACK
+   ========================================================================== */
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 960px;
+}
+
+.settings-card {
+  background-color: var(--set-card);
+  border: 1px solid var(--set-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--set-border);
+  flex-wrap: wrap;
+}
+
+.settings-card-head h2 {
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--set-text);
+}
+
+.settings-card-head span {
+  font-size: 0.82rem;
+  color: var(--set-muted);
+}
+
+/* ==========================================================================
+   1. PROFILE SECTION
+   ========================================================================== */
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.avatar-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3a3a3a 0%, #141414 100%);
+  border: 1px solid var(--set-border-hover);
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avatar-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.avatar-hint {
+  font-size: 0.78rem;
+  color: var(--set-muted);
+}
+
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.set-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.set-field label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--set-soft);
+}
+
+.set-field input,
+.set-field select {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--set-border);
+  background-color: var(--set-input);
+  color: var(--set-text);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 160ms ease;
+}
+
+.set-field input:focus,
+.set-field select:focus {
+  border-color: var(--set-border-hover);
+}
+
+.set-field input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.set-btn-primary {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: none;
+  background-color: var(--set-btn-surface);
+  color: var(--set-btn-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: opacity 160ms ease;
+}
+
+.set-btn-primary:hover {
+  opacity: 0.88;
+}
+
+.set-btn-outline {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1px solid var(--set-border-hover);
+  background: transparent;
+  color: var(--set-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 160ms ease;
+}
+
+.set-btn-outline:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.set-btn-danger {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1px solid rgba(239, 68, 68, 0.48);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 160ms ease;
+}
+
+.set-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.24);
+}
+
+html[data-theme="light"] .set-btn-danger {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.card-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   TOGGLE ROWS (NOTIFICATIONS & AI PREFERENCES)
+   ========================================================================== */
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid var(--set-border);
+}
+
+.toggle-copy strong {
+  display: block;
+  font-size: 0.91rem;
+  font-weight: 600;
+  color: var(--set-text);
+  margin-bottom: 2px;
+}
+
+.toggle-copy span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--set-muted);
+}
+
+/* Monochrome Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: var(--set-toggle-off);
+  border: 1px solid var(--set-border);
+  transition: background-color 180ms ease;
+  cursor: pointer;
+}
+
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background-color: var(--set-knob-off);
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.switch input:checked + .switch-slider {
+  background-color: var(--set-toggle-on);
+}
+
+.switch input:checked + .switch-slider::before {
+  transform: translateX(20px);
+  background-color: var(--set-knob-on);
+}
+
+/* Segmented Option Buttons (Theme Dark/Light & Summary Length Short/Detailed) */
+.segmented-control {
+  display: inline-flex;
+  background: var(--set-input);
+  border: 1px solid var(--set-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 4px;
+  height: 40px;
+}
+
+.seg-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--set-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  padding: 0 14px;
+  border-radius: 6px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.seg-btn.active {
+  background-color: var(--set-btn-surface);
+  color: var(--set-btn-text);
+  font-weight: 600;
+}
+
+.tz-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tz-row select {
+  flex: 1;
+}
+
+/* ==========================================================================
+   SECURITY ROWS
+   ========================================================================== */
+.security-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid var(--set-border);
+}
+
+.security-row.is-danger {
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+@media (max-width: 760px) {
+  .settings-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .tz-row {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,460 @@
+/* ==========================================================================
+   Clario — Analytics Page Stylesheet
+   Strict Monochrome Black / White / Gray Theme Matching All CLARIO Pages
+   ========================================================================== */
+
+:root {
+  --an-bg: #000000;
+  --an-card: #0e0e0e;
+  --an-card-hover: #141414;
+  --an-card-border: rgba(255, 255, 255, 0.12);
+  --an-text-primary: #ffffff;
+  --an-text-secondary: #9e9e9e;
+  --an-silver: #cfcfcf;
+  --an-gray-mid: #7a7a7a;
+  --an-gray-dark: #3d3d3d;
+}
+
+.analytics-workspace {
+  background-color: var(--an-bg);
+  gap: 22px;
+}
+
+/* ==========================================================================
+   PAGE HEADER
+   ========================================================================== */
+.analytics-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.analytics-header-title h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.1rem);
+  font-weight: 700;
+  color: var(--an-text-primary);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.analytics-header-title p {
+  font-size: 0.92rem;
+  color: var(--an-text-secondary);
+}
+
+.analytics-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.date-filter-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--an-card);
+  border: 1px solid var(--an-card-border);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.date-filter-btn {
+  border: none;
+  background: transparent;
+  color: var(--an-text-secondary);
+  font-size: 0.83rem;
+  font-weight: 500;
+  padding: 7px 13px;
+  border-radius: 7px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.date-filter-btn:hover {
+  color: var(--an-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.date-filter-btn.active {
+  background: #ffffff;
+  color: #000000;
+  font-weight: 600;
+}
+
+.download-report-btn {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: #b8b8b8;
+  color: #000000;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.download-report-btn:hover {
+  background: #dcdcdc;
+  border-color: #ffffff;
+}
+
+.download-report-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ==========================================================================
+   FOUR STATISTICS CARDS
+   ========================================================================== */
+.analytics-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.an-stat-card {
+  background: var(--an-card);
+  border: 1px solid var(--an-card-border);
+  border-radius: 14px;
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.an-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.an-stat-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--an-text-secondary);
+}
+
+.an-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.an-stat-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.an-stat-icon.is-purple,
+.an-stat-icon.is-blue {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.an-stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--an-text-primary);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   TASK COMPLETION SECTION
+   ========================================================================== */
+.an-section-card {
+  background: var(--an-card);
+  border: 1px solid var(--an-card-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+}
+
+.an-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.an-card-head h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--an-text-primary);
+}
+
+.an-card-sub {
+  font-size: 0.82rem;
+  color: var(--an-text-secondary);
+}
+
+.completion-percent-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.progress-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 75%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9a9a9a 0%, #ffffff 100%);
+  transition: width 260ms ease;
+}
+
+.completion-meta-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--an-text-secondary);
+}
+
+/* ==========================================================================
+   LOWER 2-COLUMN GRID: MEETING ACTIVITY CHART + TASK STATUS
+   ========================================================================== */
+.analytics-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 18px;
+}
+
+/* Vertical Bar Chart (Monochrome White/Silver/Gray) */
+.bar-chart-area {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.chart-y-axis {
+  height: 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 0.74rem;
+  color: var(--an-text-secondary);
+  padding-bottom: 24px;
+}
+
+.chart-bars-plot {
+  position: relative;
+  height: 210px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12px;
+  align-items: end;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.chart-bars-plot::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 24px 0;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.08) 1px,
+    transparent 1px
+  );
+  background-size: 100% 33.33%;
+  pointer-events: none;
+}
+
+.chart-col {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.chart-bar-val {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #e5e5e5;
+  margin-bottom: 6px;
+}
+
+.chart-bar {
+  width: 100%;
+  max-width: 38px;
+  min-height: 6px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #e8e8e8 0%, #6b6b6b 100%);
+  transition: height 260ms ease, opacity 160ms ease;
+}
+
+.chart-bar:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #8c8c8c 100%);
+}
+
+.chart-day-label {
+  position: absolute;
+  bottom: -22px;
+  font-size: 0.76rem;
+  color: var(--an-text-secondary);
+}
+
+/* Task Status List (Strict Monochrome Shades) */
+.task-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.status-row-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.status-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--an-text-primary);
+}
+
+.status-indicator-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.status-indicator-dot.is-completed {
+  background-color: #ffffff;
+}
+
+.status-indicator-dot.is-progress {
+  background-color: #9e9e9e;
+}
+
+.status-indicator-dot.is-pending {
+  background-color: #555555;
+}
+
+.status-count-num {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--an-text-primary);
+}
+
+.status-mini-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.status-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+.status-mini-fill.is-completed {
+  background: #ffffff;
+}
+
+.status-mini-fill.is-progress {
+  background: #9e9e9e;
+}
+
+.status-mini-fill.is-pending {
+  background: #555555;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (TABLET & MOBILE)
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .analytics-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .analytics-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .analytics-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-bars-plot {
+    gap: 6px;
+  }
+}
+
+/* Clean Print / PDF Fallback */
+@media print {
+  .sidebar,
+  .analytics-controls {
+    display: none !important;
+  }
+
+  .app-shell {
+    display: block;
+  }
+
+  body,
+  .analytics-workspace,
+  .an-stat-card,
+  .an-section-card {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #cccccc !important;
+  }
+
+  .an-stat-value,
+  .an-card-head h2,
+  .analytics-header-title h1,
+  .status-name-wrap,
+  .status-count-num,
+  .chart-bar-val {
+    color: #000000 !important;
+  }
+}

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- EXISTING CLARIO SIDEBAR -->
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-top">
+        <a href="home.html" class="sidebar-brand" aria-label="Clario Home">
+          <svg class="sidebar-brand-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="setCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f2f2f2" />
+                <stop offset="48%" stop-color="#a8a8a8" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+            </defs>
+            <path d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6" stroke="url(#setCGrad)" stroke-width="9.5" stroke-linecap="round" />
+            <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+            <path d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="sidebar-brand-text">Lario</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="home.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Home</span>
+          </a>
+          <a href="meetings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Meetings</span>
+          </a>
+          <a href="tasks.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Tasks</span>
+          </a>
+          <a href="analytics.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Analytics</span>
+          </a>
+          <a href="settings.html" class="sidebar-link active">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-promo">
+        <div class="promo-dot" aria-hidden="true"></div>
+        <strong>Smarter Meetings.</strong>
+        <span>Greater Productivity.</span>
+      </div>
+    </aside>
+
+    <!-- SETTINGS MAIN WORKSPACE -->
+    <main class="main-workspace settings-workspace">
+      <!-- PAGE HEADER -->
+      <header class="settings-header">
+        <div>
+          <h1>Settings</h1>
+          <p>Manage your account and application preferences.</p>
+        </div>
+        <button type="button" class="set-btn-primary" id="saveAllSettingsBtn">Save Changes</button>
+      </header>
+
+      <div class="settings-stack">
+        <!-- 1. PROFILE SETTINGS -->
+        <section class="settings-card" aria-label="Profile Settings">
+          <div class="settings-card-head">
+            <div>
+              <h2>Profile</h2>
+              <span>Your personal account details shown across CLARIO</span>
+            </div>
+          </div>
+
+          <div class="profile-avatar-row">
+            <div class="avatar-circle" id="profileAvatarPreview" aria-label="Profile picture preview">AB</div>
+            <div class="avatar-actions">
+              <div class="avatar-btn-row">
+                <label class="set-btn-outline" style="cursor:pointer;">
+                  Upload Picture
+                  <input type="file" id="avatarUploadInput" accept="image/*" hidden />
+                </label>
+                <button type="button" class="set-btn-outline" id="removeAvatarBtn">Remove</button>
+              </div>
+              <span class="avatar-hint">Optional JPG or PNG profile picture (saved locally until backend sync)</span>
+            </div>
+          </div>
+
+          <form id="profileForm" class="settings-grid-2" novalidate>
+            <div class="set-field">
+              <label for="profileFullName">Full Name</label>
+              <input type="text" id="profileFullName" value="Abhinash" disabled required />
+            </div>
+            <div class="set-field">
+              <label for="profileEmail">Email Address</label>
+              <input type="email" id="profileEmail" value="abhinash@clarioai.app" disabled required />
+            </div>
+          </form>
+
+          <div class="card-footer-actions">
+            <button type="button" class="set-btn-outline" id="editProfileBtn">Edit Profile</button>
+            <button type="button" class="set-btn-primary" id="saveProfileBtn">Save Changes</button>
+          </div>
+        </section>
+
+        <!-- 2. NOTIFICATION SETTINGS -->
+        <section class="settings-card" aria-label="Notification Settings">
+          <div class="settings-card-head">
+            <div>
+              <h2>Notifications</h2>
+              <span>Control alerts for summaries, tasks, and upcoming meetings</span>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Meeting Summary Notifications</strong>
+                <span>Notify me when an AI meeting summary and transcript are ready</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="notifSummary" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Task Assignment Notifications</strong>
+                <span>Notify me when a new action item is assigned to me</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="notifTaskAssign" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Task Deadline Reminders</strong>
+                <span>Send reminders for approaching and overdue task deadlines</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="notifDeadline" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Meeting Follow-up Notifications</strong>
+                <span>Alert me ahead of scheduled meetings and pending follow-ups</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="notifFollowup" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. GENERAL PREFERENCES -->
+        <section class="settings-card" aria-label="General Preferences">
+          <div class="settings-card-head">
+            <div>
+              <h2>Preferences</h2>
+              <span>Customize appearance, language, and regional time zone</span>
+            </div>
+          </div>
+
+          <div class="settings-grid-2">
+            <div class="set-field">
+              <label>Theme</label>
+              <div class="segmented-control" role="radiogroup" aria-label="Interface Theme">
+                <button type="button" class="seg-btn active" data-theme-choice="dark">Dark</button>
+                <button type="button" class="seg-btn" data-theme-choice="light">Light</button>
+              </div>
+            </div>
+
+            <div class="set-field">
+              <label for="prefLanguage">Language</label>
+              <select id="prefLanguage">
+                <option value="English" selected>English</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="set-field">
+            <label for="prefTimezone">Time Zone</label>
+            <div class="tz-row">
+              <select id="prefTimezone">
+                <option value="Asia/Kolkata">Asia/Kolkata (IST, UTC+5:30)</option>
+                <option value="UTC">UTC (Coordinated Universal Time)</option>
+                <option value="America/New_York">America/New_York (EST/EDT)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                <option value="Europe/London">Europe/London (GMT/BST)</option>
+                <option value="Asia/Singapore">Asia/Singapore (SGT, UTC+8:00)</option>
+              </select>
+              <button type="button" class="set-btn-outline" id="autoDetectTzBtn">Auto-Detect</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. AI PREFERENCES -->
+        <section class="settings-card" aria-label="AI Preferences">
+          <div class="settings-card-head">
+            <div>
+              <h2>AI Preferences</h2>
+              <span>Configure how CLARIO transcribes, summarizes, and extracts tasks</span>
+            </div>
+          </div>
+
+          <div class="settings-grid-2">
+            <div class="set-field">
+              <label>Summary Length</label>
+              <div class="segmented-control" role="radiogroup" aria-label="AI Summary Length">
+                <button type="button" class="seg-btn" data-summary-length="short">Short</button>
+                <button type="button" class="seg-btn active" data-summary-length="detailed">Detailed</button>
+              </div>
+            </div>
+
+            <div class="set-field">
+              <label for="aiExportFormat">Default Export Format</label>
+              <select id="aiExportFormat">
+                <option value="txt">Plain Text (.txt)</option>
+                <option value="pdf">PDF Document (.pdf)</option>
+                <option value="md">Markdown (.md)</option>
+                <option value="json">Structured JSON (.json)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Automatic Task Extraction</strong>
+                <span>Automatically detect and list action items from meeting transcripts</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="aiAutoTasks" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Speaker Identification</strong>
+                <span>Separate and label individual speakers (diarization) during transcription</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="aiSpeakerId" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="set-field">
+            <label for="aiRetention">Meeting Data Retention</label>
+            <select id="aiRetention">
+              <option value="forever">Keep until I delete manually</option>
+              <option value="90d">Auto-archive after 90 days</option>
+              <option value="30d">Auto-delete after 30 days</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- 5. SECURITY SETTINGS -->
+        <section class="settings-card" aria-label="Security Settings">
+          <div class="settings-card-head">
+            <div>
+              <h2>Security</h2>
+              <span>Protect your account, manage sessions, or remove your account</span>
+            </div>
+          </div>
+
+          <div class="security-row">
+            <div class="toggle-copy">
+              <strong>Change Password</strong>
+              <span>Update your login password using secure authentication</span>
+            </div>
+            <button type="button" class="set-btn-outline" id="openChangePwdBtn">Change Password</button>
+          </div>
+
+          <div class="security-row">
+            <div class="toggle-copy">
+              <strong>Log Out</strong>
+              <span>End your current session on this browser and return to login</span>
+            </div>
+            <button type="button" class="set-btn-outline" id="logoutBtn">Log Out</button>
+          </div>
+
+          <div class="security-row is-danger">
+            <div class="toggle-copy">
+              <strong>Delete Account</strong>
+              <span>Permanently delete your account, saved meetings, and preferences</span>
+            </div>
+            <button type="button" class="set-btn-danger" id="openDeleteAccountBtn">Delete Account</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       CHANGE PASSWORD MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="passwordModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="pwdModalTitle">Change Password</h3>
+          <p>Enter your current password and choose a strong new password.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closePwdModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <form id="changePasswordForm" class="settings-stack" style="gap:14px;" novalidate>
+          <div class="set-field">
+            <label for="currentPwd">Current Password</label>
+            <input type="password" id="currentPwd" required />
+          </div>
+          <div class="set-field">
+            <label for="newPwd">New Password (min 6 characters)</label>
+            <input type="password" id="newPwd" required />
+          </div>
+          <div class="set-field">
+            <label for="confirmNewPwd">Confirm New Password</label>
+            <input type="password" id="confirmNewPwd" required />
+          </div>
+          <p class="upload-error-msg" id="pwdErrorMsg" aria-live="polite"></p>
+          <div class="card-footer-actions">
+            <button type="button" class="set-btn-outline" id="cancelPwdBtn">Cancel</button>
+            <button type="submit" class="set-btn-primary">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DELETE ACCOUNT CONFIRMATION MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="deleteModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="deleteModalTitle">Confirm Account Deletion</h3>
+          <p>This action cannot be undone. All locally stored meetings and settings will be cleared.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeDeleteModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <div class="set-field" style="margin-bottom:14px;">
+          <label for="deleteConfirmInput">Type <strong>DELETE</strong> below to confirm:</label>
+          <input type="text" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off" />
+        </div>
+        <p class="upload-error-msg" id="deleteErrorMsg" aria-live="polite"></p>
+        <div class="card-footer-actions">
+          <button type="button" class="set-btn-outline" id="cancelDeleteBtn">Cancel</button>
+          <button type="button" class="set-btn-danger" id="confirmDeleteAccountBtn">Delete Permanently</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

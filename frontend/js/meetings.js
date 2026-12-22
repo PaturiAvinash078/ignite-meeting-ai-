@@ -343,15 +343,17 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
       item.querySelector("strong").textContent = task.title;
 
-      item.querySelector("input").addEventListener("change", (e) => {
-        const parentMtg = meetings.find((m) => m.id === task.meetingId);
-        if (!parentMtg) return;
-        const target = (parentMtg.tasks || []).find((t) => t.id === task.id);
-        if (target) {
-          target.completed = e.target.checked;
-          Store.saveMeetings(meetings);
-          renderOverview();
+      item.querySelector("input").addEventListener("change", async (e) => {
+        const checked = e.target.checked;
+        try {
+          await Store.updateTask(task.id, {
+            completed: checked,
+            status: checked ? "Completed" : "Pending",
+          });
+          await refreshMeetings();
           renderTaskBreakdownModal();
+        } catch (err) {
+          showToast(err.message || "Could not update task.");
         }
       });
 
@@ -424,7 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
     openFloatingRecorder();
   });
 
-  scheduleMeetingForm.addEventListener("submit", (e) => {
+  scheduleMeetingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     scheduleErrorMsg.textContent = "";
 
@@ -450,36 +452,34 @@ document.addEventListener("DOMContentLoaded", () => {
       ? participantsRaw.split(",").map((s) => s.trim()).filter(Boolean)
       : ["Abhinash"];
 
-    const scheduledMeeting = Store.normalizeMeeting({
-      id: `mtg-${Date.now()}`,
-      title,
-      dateLabel: Store.formatIsoToLabel(scheduledIso),
-      createdAt: new Date().toISOString(),
-      scheduledIso,
-      reminderMinutes,
-      sourceType: "Scheduled",
-      format: "LIVE",
-      duration: "Scheduled",
-      platform,
-      participants,
-      agenda,
-      status: "Upcoming",
-      notified: false,
-    });
+    try {
+      await Store.createMeeting({
+        title,
+        dateLabel: Store.formatIsoToLabel(scheduledIso),
+        scheduledIso,
+        reminderMinutes,
+        sourceType: "Scheduled",
+        format: "LIVE",
+        duration: "Scheduled",
+        durationSeconds: 1800,
+        platform,
+        participants,
+        agenda,
+        status: "Upcoming",
+      });
+      await refreshMeetings();
+      scheduleMeetingForm.reset();
+      closeScheduleModal();
 
-    meetings.unshift(scheduledMeeting);
-    Store.saveMeetings(meetings);
-    renderOverview();
-    renderMeetingsList();
-    scheduleMeetingForm.reset();
-    closeScheduleModal();
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
 
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
+      showToast(`Scheduled "${title}" in database.`);
+      checkUpcomingReminders();
+    } catch (err) {
+      scheduleErrorMsg.textContent = err.message || "Could not save scheduled meeting.";
     }
-
-    showToast(`Scheduled "${title}". Clario will alert you when it's ready to record.`);
-    checkUpcomingReminders();
   });
 
   testAlertPopupBtn.addEventListener("click", () => {
@@ -674,64 +674,63 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   clearFileBtn.addEventListener("click", resetImportModal);
 
-  savePendingBtn.addEventListener("click", () => {
+  savePendingBtn.addEventListener("click", async () => {
     if (!selectedFile) return;
-    const ext = (selectedFile.name.split(".").pop() || "FILE").toUpperCase();
     const title = meetingTitleInput.value.trim() || selectedFile.name;
-    meetings.unshift(
-      Store.normalizeMeeting({
-        id: `mtg-${Date.now()}`,
+    try {
+      savePendingBtn.disabled = true;
+      await Store.uploadPendingFile({
+        file: selectedFile,
         title,
-        dateLabel: Store.formatNowLabel(),
         sourceType: selectedSourceType,
-        format: ext,
-        status: "Pending",
-      })
-    );
-    Store.saveMeetings(meetings);
-    renderOverview();
-    renderMeetingsList();
-    closeImportModal();
-    showToast(`Saved "${title}" as Pending.`);
+      });
+      await refreshMeetings();
+      closeImportModal();
+      showToast(`Saved "${title}" as Pending in database.`);
+    } catch (err) {
+      uploadErrorMsg.textContent = err.message || "Could not save pending file.";
+    } finally {
+      savePendingBtn.disabled = false;
+    }
   });
 
   startSummarizeBtn.addEventListener("click", async () => {
     if (!selectedFile) return;
-    const ext = (selectedFile.name.split(".").pop() || "FILE").toUpperCase();
     const title = meetingTitleInput.value.trim() || selectedFile.name;
 
     importModalTitle.textContent = "Summarizing Meeting";
-    importModalSubtitle.textContent = `Processing "${title}" into a complete text document...`;
+    importModalSubtitle.textContent = `Uploading & processing "${title}" on Clario backend...`;
     showImportStep("processing");
     [procStep1, procStep2, procStep3].forEach((el) => el.classList.remove("is-active", "is-done"));
 
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    procStep1.classList.add("is-active");
-    await wait(500);
-    procStep1.classList.replace("is-active", "is-done");
+    try {
+      procStep1.classList.add("is-active");
+      await new Promise((r) => setTimeout(r, 250));
+      procStep1.classList.replace("is-active", "is-done");
+      procStep2.classList.add("is-active");
 
-    procStep2.classList.add("is-active");
-    await wait(650);
-    procStep2.classList.replace("is-active", "is-done");
+      pendingDraftMeeting = await Store.previewSummarizeFile({
+        file: selectedFile,
+        title,
+        sourceType: selectedSourceType,
+      });
 
-    procStep3.classList.add("is-active");
-    pendingDraftMeeting = await Store.buildGeneratedMeetingPayload({
-      title,
-      fileName: selectedFile.name,
-      fileFormat: ext,
-      sourceType: selectedSourceType,
-      fileObj: selectedFile,
-    });
-    await wait(500);
-    procStep3.classList.replace("is-active", "is-done");
+      procStep2.classList.replace("is-active", "is-done");
+      procStep3.classList.add("is-active");
+      await new Promise((r) => setTimeout(r, 250));
+      procStep3.classList.replace("is-active", "is-done");
 
-    generatedDocTextarea.value = pendingDraftMeeting.summaryText;
-    fullDocContainer.hidden = true;
-    toggleFullDocBtn.textContent = "Preview Complete Text Document";
-    importModalTitle.textContent = "Summary Generated";
-    importModalSubtitle.textContent =
-      "Preview the complete text document and confirm to save it to Meetings.";
-    showImportStep("preview");
+      generatedDocTextarea.value = pendingDraftMeeting.summaryText;
+      fullDocContainer.hidden = true;
+      toggleFullDocBtn.textContent = "Preview Complete Text Document";
+      importModalTitle.textContent = "Summary Generated";
+      importModalSubtitle.textContent =
+        "Preview the complete text document and confirm to save it to Meetings.";
+      showImportStep("preview");
+    } catch (err) {
+      showImportStep("upload");
+      uploadErrorMsg.textContent = err.message || "Failed to summarize meeting.";
+    }
   });
 
   toggleFullDocBtn.addEventListener("click", () => {
@@ -756,16 +755,20 @@ document.addEventListener("DOMContentLoaded", () => {
     Store.downloadTextFile(pendingDraftMeeting.title, generatedDocTextarea.value);
   });
 
-  confirmSaveMeetingBtn.addEventListener("click", () => {
+  confirmSaveMeetingBtn.addEventListener("click", async () => {
     if (!pendingDraftMeeting) return;
-    pendingDraftMeeting.summaryText = generatedDocTextarea.value;
-    meetings.unshift(pendingDraftMeeting);
-    Store.saveMeetings(meetings);
-    renderOverview();
-    renderMeetingsList();
-    const savedTitle = pendingDraftMeeting.title;
-    closeImportModal();
-    showToast(`Confirmed & saved "${savedTitle}" to Meetings.`);
+    try {
+      confirmSaveMeetingBtn.disabled = true;
+      pendingDraftMeeting.summaryText = generatedDocTextarea.value;
+      const saved = await Store.createMeeting(pendingDraftMeeting);
+      await refreshMeetings();
+      closeImportModal();
+      showToast(`Confirmed & saved "${saved.title}" to Meetings.`);
+    } catch (err) {
+      showToast(err.message || "Could not save meeting.");
+    } finally {
+      confirmSaveMeetingBtn.disabled = false;
+    }
   });
 
   /* ------------------------------------------------------------------------
@@ -991,7 +994,15 @@ document.addEventListener("DOMContentLoaded", () => {
     openFloatingRecorder();
   }
 
-  // Initial render
+  const refreshMeetings = async () => {
+    meetings = await Store.fetchMeetings();
+    renderOverview();
+    renderMeetingsList();
+    checkUpcomingReminders();
+  };
+
+  // Initial render + live backend fetch
   renderOverview();
   renderMeetingsList();
+  refreshMeetings();
 });

@@ -10,7 +10,9 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap"
     rel="stylesheet"
   />
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
 </head>
 <body>
   <main class="auth-page">
@@ -195,6 +197,70 @@
     </div>
   </main>
 
+  <!-- Phone OTP Authentication Modal -->
+  <div class="phone-modal-backdrop" id="phoneOtpModal" hidden>
+    <div class="phone-modal" role="dialog" aria-modal="true" aria-labelledby="phoneModalTitle">
+      <div class="phone-modal-head">
+        <div>
+          <h2 id="phoneModalTitle">Continue with Phone</h2>
+          <p id="phoneModalSubtitle">Verify your phone number with a 6-digit OTP to create your account.</p>
+        </div>
+        <button type="button" class="phone-modal-close" id="closePhoneModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="phoneRequestForm" novalidate>
+        <div class="field-group">
+          <input
+            type="tel"
+            id="otpPhoneInput"
+            class="field-input"
+            placeholder="PHONE (+91 9876543210)"
+            autocomplete="tel"
+            required
+          />
+        </div>
+        <p class="auth-message" id="phoneModalMessage" aria-live="polite"></p>
+        <div class="phone-modal-actions">
+          <button type="submit" class="auth-submit-btn" id="sendOtpBtn" style="height:40px;font-size:0.95rem;">
+            Send OTP
+          </button>
+        </div>
+      </form>
+
+      <form id="phoneVerifyForm" hidden novalidate>
+        <div class="dev-otp-banner" id="devOtpBanner" hidden></div>
+        <div class="field-group">
+          <input
+            type="text"
+            id="otpCodeInput"
+            class="field-input"
+            placeholder="ENTER 6-DIGIT OTP"
+            inputmode="numeric"
+            maxlength="8"
+            required
+          />
+        </div>
+        <div class="field-group">
+          <input
+            type="text"
+            id="otpNameInput"
+            class="field-input"
+            placeholder="FULL NAME"
+            autocomplete="name"
+          />
+        </div>
+        <p class="auth-message" id="phoneVerifyMessage" aria-live="polite"></p>
+        <div class="phone-modal-actions">
+          <button type="button" class="phone-secondary-btn" id="backToPhoneBtn">Back</button>
+          <button type="submit" class="auth-submit-btn" id="verifyOtpBtn" style="height:40px;font-size:0.95rem;">
+            Verify &amp; Sign up
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
 </body>
 </html>

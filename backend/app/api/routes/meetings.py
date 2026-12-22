@@ -1,0 +1,709 @@
+import json
+import re
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_optional_user
+from app.core.config import settings
+from app.core.database import get_db
+from app.models.meeting import Meeting, UserSettings
+from app.models.task import Task
+from app.models.user import User
+from app.schemas.meeting import MeetingCreateRequest, MeetingUpdateRequest
+from app.services.llm_extractor import analyze_meeting_media, build_plain_text_report
+
+router = APIRouter(prefix="/meetings", tags=["meetings"])
+
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
+UPLOAD_DIR = BACKEND_ROOT / settings.UPLOAD_DIR
+
+
+def _safe_loads(raw: str, default: Any) -> Any:
+    try:
+        return json.loads(raw)
+    except Exception:
+        return default
+
+
+def _format_now_label() -> str:
+    now = datetime.now()
+    return now.strftime("%b %d, %Y • %I:%M %p")
+
+
+def _format_short_date(iso_str: str) -> str:
+    try:
+        y, m, d = [int(x) for x in iso_str.split("-")]
+        return date(y, m, d).strftime("%b %d, %Y")
+    except Exception:
+        return iso_str or "Upcoming"
+
+
+def _offset_iso(days: int) -> str:
+    return (date.today() + timedelta(days=days)).isoformat()
+
+
+def serialize_task(task: Task) -> dict[str, Any]:
+    return {
+        "id": task.id,
+        "meetingId": task.meeting_id,
+        "title": task.title,
+        "description": task.description,
+        "assignee": task.assignee,
+        "priority": task.priority,
+        "status": task.status,
+        "completed": task.status == "Completed" or task.completed,
+        "dueIso": task.due_iso,
+        "dueDate": task.due_date or _format_short_date(task.due_iso),
+        "sourceQuote": task.source_quote,
+        "sourceTime": task.source_time,
+    }
+
+
+def serialize_meeting(meeting: Meeting) -> dict[str, Any]:
+    tasks_list = [serialize_task(t) for t in meeting.tasks]
+    audio_url = (
+        f"{settings.API_V1_PREFIX}/meetings/{meeting.id}/audio"
+        if meeting.audio_filename
+        else ""
+    )
+    return {
+        "id": meeting.id,
+        "title": meeting.title,
+        "dateLabel": meeting.date_label,
+        "createdAt": meeting.created_at.isoformat() if meeting.created_at else "",
+        "scheduledIso": meeting.scheduled_iso,
+        "reminderMinutes": meeting.reminder_minutes,
+        "notified": meeting.notified,
+        "sourceType": meeting.source_type,
+        "format": meeting.format,
+        "duration": meeting.duration,
+        "durationSeconds": meeting.duration_seconds,
+        "platform": meeting.platform,
+        "participants": _safe_loads(meeting.participants_json, []),
+        "agenda": meeting.agenda,
+        "status": meeting.status,
+        "audioFilename": meeting.audio_filename,
+        "audioUrl": audio_url,
+        "summary": meeting.summary,
+        "summaryText": meeting.summary_text,
+        "discussionPoints": _safe_loads(meeting.discussion_points_json, []),
+        "decisions": _safe_loads(meeting.decisions_json, []),
+        "tasks": tasks_list,
+        "transcript": _safe_loads(meeting.transcript_json, []),
+    }
+
+
+def _get_user_ai_prefs(db: Session, user_id: str | None) -> dict[str, Any]:
+    key = user_id or "default"
+    row = db.query(UserSettings).filter(UserSettings.user_id == key).first()
+    if not row:
+        return {
+            "summaryLength": "detailed",
+            "autoTaskExtraction": True,
+            "speakerIdentification": True,
+        }
+    return {
+        "summaryLength": "detailed",
+        "autoTaskExtraction": True,
+        "speakerIdentification": True,
+        **_safe_loads(row.ai_json, {}),
+    }
+
+
+def _seed_initial_meetings_if_empty(db: Session, user: User | None) -> None:
+    """Seed realistic starter meetings once so a fresh workspace has immediate live data."""
+    uid = user.id if user else None
+    query = db.query(Meeting)
+    if uid:
+        query = query.filter(Meeting.user_id == uid)
+    if query.count() > 0:
+        return
+
+    owner_name = (user.full_name if user and user.full_name else "Abhinash")
+    now = datetime.now(UTC)
+
+    starter_specs = [
+        {
+            "title": "Project Discussion",
+            "date_label": (now - timedelta(days=1)).strftime("%b %d, %Y • 10:30 AM"),
+            "created_at": now - timedelta(days=1),
+            "source_type": "Uploaded",
+            "format": "MP4",
+            "duration": "32:40",
+            "duration_seconds": 1960,
+            "platform": "Google Meet",
+            "participants": [f"{owner_name} (Lead)", "Priya (Backend)", "Rahul (AI)"],
+            "status": "Completed",
+            "summary": "Finalized Clario AI end-to-end architecture connecting FastAPI, SQLite persistence, live recording, and structured task management across all dashboard views.",
+            "discussionPoints": [
+                {
+                    "time": "00:45",
+                    "seconds": 45,
+                    "topic": "API & Database Integration",
+                    "detail": "Connected Meetings, Tasks, Analytics, and Settings routes to SQLite.",
+                },
+                {
+                    "time": "14:20",
+                    "seconds": 860,
+                    "topic": "Live Recording & Audio Playback",
+                    "detail": "Configured backend media uploads and synchronized timestamp playback.",
+                },
+            ],
+            "decisions": [
+                {
+                    "text": "Persist all meetings, tasks, and user preferences in SQLite with real-time analytics.",
+                    "owner": owner_name,
+                    "time": "10:15",
+                    "seconds": 615,
+                }
+            ],
+            "transcript": [
+                {
+                    "time": "00:15",
+                    "seconds": 15,
+                    "speaker": owner_name,
+                    "text": "Let's finalize the backend API integration so every button on Clario runs on live database data.",
+                },
+                {
+                    "time": "00:45",
+                    "seconds": 45,
+                    "speaker": "Priya",
+                    "text": "Agreed — I'll expose meetings, tasks, analytics, and settings endpoints under /api/v1.",
+                },
+            ],
+            "tasks": [
+                {
+                    "title": "Connect Login, Sign Up & Phone OTP to FastAPI",
+                    "description": "Verify real JWT + HttpOnly cookie authentication across all pages.",
+                    "assignee": owner_name,
+                    "priority": "Urgent",
+                    "status": "Completed",
+                    "due_iso": _offset_iso(-1),
+                },
+                {
+                    "title": "Verify live audio upload & playback streaming",
+                    "description": "Upload a test audio/video file and confirm playback on Meeting Details.",
+                    "assignee": "Priya",
+                    "priority": "Urgent",
+                    "status": "In Progress",
+                    "due_iso": _offset_iso(0),
+                },
+                {
+                    "title": "Rehearse 3-minute hackathon live demo",
+                    "description": "Walk through live recording, AI summary generation, task updates, and PDF export.",
+                    "assignee": "Rahul",
+                    "priority": "Important",
+                    "status": "Pending",
+                    "due_iso": _offset_iso(1),
+                },
+            ],
+        },
+        {
+            "title": "Team Sync",
+            "date_label": (now - timedelta(days=2)).strftime("%b %d, %Y • 11:00 AM"),
+            "created_at": now - timedelta(days=2),
+            "source_type": "Recorded",
+            "format": "MP3",
+            "duration": "18:20",
+            "duration_seconds": 1100,
+            "platform": "Zoom Meeting",
+            "participants": [f"{owner_name} (Lead)", "Sneha (UI/UX)"],
+            "status": "Completed",
+            "summary": "Reviewed monochrome black/white/gray theme across Dark and Light modes and verified Help Center documentation and Analytics PDF reports.",
+            "discussionPoints": [
+                {
+                    "time": "01:10",
+                    "seconds": 70,
+                    "topic": "Dark & Light Theme Consistency",
+                    "detail": "Verified smooth theme switching from Settings across all 9 pages.",
+                }
+            ],
+            "decisions": [
+                {
+                    "text": "Maintain strict monochrome black, white, and gray styling across the entire app.",
+                    "owner": "Sneha",
+                    "time": "05:00",
+                    "seconds": 300,
+                }
+            ],
+            "transcript": [
+                {
+                    "time": "01:10",
+                    "seconds": 70,
+                    "speaker": "Sneha",
+                    "text": "Both dark and light themes look super crisp across Intro, Auth, Home, Meetings, Tasks, and Analytics.",
+                }
+            ],
+            "tasks": [
+                {
+                    "title": "Verify Dark/Light theme toggle across all 9 pages",
+                    "description": "Confirm zero visual glitches in both modes.",
+                    "assignee": "Sneha",
+                    "priority": "Important",
+                    "status": "Completed",
+                    "due_iso": _offset_iso(-1),
+                },
+                {
+                    "title": "Test Analytics PDF report download",
+                    "description": "Export report for This Week, This Month, and This Year.",
+                    "assignee": owner_name,
+                    "priority": "Medium",
+                    "status": "Pending",
+                    "due_iso": _offset_iso(2),
+                },
+            ],
+        },
+        {
+            "title": "Quarterly Review",
+            "date_label": (now - timedelta(days=3)).strftime("%b %d, %Y • 03:00 PM"),
+            "created_at": now - timedelta(days=3),
+            "source_type": "Uploaded",
+            "format": "WAV",
+            "duration": "41:15",
+            "duration_seconds": 2475,
+            "platform": "Microsoft Teams",
+            "participants": [owner_name, "Product Team"],
+            "status": "Pending",
+            "summary": "",
+            "discussionPoints": [],
+            "decisions": [],
+            "transcript": [],
+            "tasks": [
+                {
+                    "title": "Generate pending summary for Quarterly Review",
+                    "description": "Run AI summarization and verify extracted decisions.",
+                    "assignee": owner_name,
+                    "priority": "Medium",
+                    "status": "Pending",
+                    "due_iso": _offset_iso(3),
+                }
+            ],
+        },
+        {
+            "title": "Hackathon Final Demo Dry Run",
+            "date_label": (now + timedelta(days=1)).strftime("%b %d, %Y • 09:00 AM"),
+            "created_at": now,
+            "scheduled_iso": (now + timedelta(days=1)).strftime("%Y-%m-%dT09:00"),
+            "source_type": "Scheduled",
+            "format": "LIVE",
+            "duration": "Scheduled (30m)",
+            "duration_seconds": 1800,
+            "platform": "Google Meet",
+            "participants": [owner_name, "Priya", "Rahul", "Sneha"],
+            "agenda": "Run final end-to-end check of live recording, summarization, tasks, and analytics.",
+            "status": "Upcoming",
+            "summary": "",
+            "discussionPoints": [],
+            "decisions": [],
+            "transcript": [],
+            "tasks": [],
+        },
+    ]
+
+    for spec in starter_specs:
+        summary_text = ""
+        if spec["status"] == "Completed":
+            summary_text = build_plain_text_report(
+                {
+                    "title": spec["title"],
+                    "dateLabel": spec["date_label"],
+                    "sourceType": spec["source_type"],
+                    "format": spec["format"],
+                    "platform": spec["platform"],
+                    "duration": spec["duration"],
+                    "participants": spec["participants"],
+                    "status": spec["status"],
+                    "summary": spec["summary"],
+                    "discussionPoints": spec["discussionPoints"],
+                    "decisions": spec["decisions"],
+                    "tasks": [
+                        {
+                            "title": t["title"],
+                            "assignee": t["assignee"],
+                            "priority": t["priority"],
+                            "status": t["status"],
+                            "dueDate": _format_short_date(t["due_iso"]),
+                        }
+                        for t in spec["tasks"]
+                    ],
+                    "transcript": spec["transcript"],
+                }
+            )
+
+        mtg = Meeting(
+            user_id=uid,
+            title=spec["title"],
+            date_label=spec["date_label"],
+            created_at=spec["created_at"],
+            scheduled_iso=spec.get("scheduled_iso", ""),
+            source_type=spec["source_type"],
+            format=spec["format"],
+            duration=spec["duration"],
+            duration_seconds=spec["duration_seconds"],
+            platform=spec["platform"],
+            participants_json=json.dumps(spec["participants"]),
+            agenda=spec.get("agenda", ""),
+            status=spec["status"],
+            summary=spec["summary"],
+            summary_text=summary_text,
+            discussion_points_json=json.dumps(spec["discussionPoints"]),
+            decisions_json=json.dumps(spec["decisions"]),
+            transcript_json=json.dumps(spec["transcript"]),
+        )
+        db.add(mtg)
+        db.flush()
+
+        for t in spec["tasks"]:
+            db.add(
+                Task(
+                    meeting_id=mtg.id,
+                    user_id=uid,
+                    title=t["title"],
+                    description=t["description"],
+                    assignee=t["assignee"],
+                    priority=t["priority"],
+                    status=t["status"],
+                    completed=t["status"] == "Completed",
+                    due_iso=t["due_iso"],
+                    due_date=_format_short_date(t["due_iso"]),
+                )
+            )
+
+    db.commit()
+
+
+@router.get("")
+def list_meetings(
+    q: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> list[dict[str, Any]]:
+    _seed_initial_meetings_if_empty(db, current_user)
+    query = db.query(Meeting)
+    if current_user:
+        query = query.filter(Meeting.user_id == current_user.id)
+    if status_filter and status_filter.lower() != "all":
+        query = query.filter(Meeting.status.ilike(status_filter))
+
+    meetings = query.order_by(Meeting.created_at.desc()).all()
+    serialized = [serialize_meeting(m) for m in meetings]
+
+    if q and q.strip():
+        needle = q.strip().lower()
+        serialized = [
+            m
+            for m in serialized
+            if needle in m["title"].lower()
+            or needle in m["summary"].lower()
+            or needle in m["status"].lower()
+            or needle in m["platform"].lower()
+            or any(needle in t["title"].lower() for t in m["tasks"])
+        ]
+    return serialized
+
+
+@router.post("/preview-summarize")
+async def preview_summarize_meeting(
+    file: UploadFile = File(...),
+    title: str = Form(default=""),
+    source_type: str = Form(default="Uploaded"),
+    platform: str = Form(default="Clario Workspace"),
+    duration: str = Form(default="12:30"),
+    duration_seconds: int = Form(default=750),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    """Upload/save real media file and generate full AI/NLP preview before user confirms save."""
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    original_name = file.filename or "recording.webm"
+    safe_base = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name)
+    stored_name = f"{uuid4().hex}_{safe_base}"
+    dest_path = UPLOAD_DIR / stored_name
+
+    content = await file.read()
+    dest_path.write_bytes(content)
+
+    ext = Path(original_name).suffix.lstrip(".").upper() or "WEBM"
+    clean_title = (
+        title.strip()
+        or Path(original_name).stem.replace("_", " ").replace("-", " ").strip()
+        or "Recorded Meeting"
+    )
+
+    ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else None)
+    extracted = await analyze_meeting_media(
+        title=clean_title,
+        file_name=original_name,
+        file_path=dest_path,
+        ai_prefs=ai_prefs,
+    )
+
+    date_label = _format_now_label()
+    preview_payload = {
+        "title": clean_title,
+        "dateLabel": date_label,
+        "sourceType": source_type,
+        "format": ext,
+        "duration": duration,
+        "durationSeconds": duration_seconds,
+        "platform": platform,
+        "participants": extracted.get("participants") or ["Abhinash (Host)", "Team"],
+        "status": "Completed",
+        "audioFilename": stored_name,
+        "summary": extracted.get("summary", ""),
+        "discussionPoints": extracted.get("discussionPoints", []),
+        "decisions": extracted.get("decisions", []),
+        "tasks": extracted.get("tasks", []),
+        "transcript": extracted.get("transcript", []),
+    }
+    preview_payload["summaryText"] = build_plain_text_report(preview_payload)
+    return preview_payload
+
+
+@router.post("/upload-pending", status_code=status.HTTP_201_CREATED)
+async def upload_pending_meeting(
+    file: UploadFile = File(...),
+    title: str = Form(default=""),
+    source_type: str = Form(default="Uploaded"),
+    platform: str = Form(default="Clario Workspace"),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    """Save an uploaded/recorded file directly as Pending for later summarization."""
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    original_name = file.filename or "recording.webm"
+    safe_base = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name)
+    stored_name = f"{uuid4().hex}_{safe_base}"
+    (UPLOAD_DIR / stored_name).write_bytes(await file.read())
+
+    ext = Path(original_name).suffix.lstrip(".").upper() or "FILE"
+    clean_title = (
+        title.strip()
+        or Path(original_name).stem.replace("_", " ").replace("-", " ").strip()
+        or "Pending Meeting"
+    )
+    owner_name = current_user.full_name if current_user and current_user.full_name else "Abhinash"
+
+    mtg = Meeting(
+        user_id=current_user.id if current_user else None,
+        title=clean_title,
+        date_label=_format_now_label(),
+        source_type=source_type,
+        format=ext,
+        duration="Pending",
+        duration_seconds=900,
+        platform=platform,
+        participants_json=json.dumps([owner_name]),
+        status="Pending",
+        audio_filename=stored_name,
+    )
+    db.add(mtg)
+    db.commit()
+    db.refresh(mtg)
+    return serialize_meeting(mtg)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_meeting(
+    payload: MeetingCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    uid = current_user.id if current_user else None
+    date_label = payload.dateLabel or _format_now_label()
+    summary_text = payload.summaryText
+    if payload.status == "Completed" and not summary_text:
+        summary_text = build_plain_text_report(payload.model_dump())
+
+    mtg = Meeting(
+        user_id=uid,
+        title=payload.title.strip(),
+        date_label=date_label,
+        source_type=payload.sourceType,
+        format=payload.format,
+        duration=payload.duration,
+        duration_seconds=payload.durationSeconds,
+        platform=payload.platform,
+        participants_json=json.dumps(payload.participants or ["Abhinash"]),
+        agenda=payload.agenda,
+        scheduled_iso=payload.scheduledIso,
+        reminder_minutes=payload.reminderMinutes,
+        status=payload.status,
+        audio_filename=payload.audioFilename,
+        summary=payload.summary,
+        summary_text=summary_text,
+        discussion_points_json=json.dumps(payload.discussionPoints),
+        decisions_json=json.dumps(payload.decisions),
+        transcript_json=json.dumps(payload.transcript),
+    )
+    db.add(mtg)
+    db.flush()
+
+    for t in payload.tasks:
+        st = t.status if t.status in ("Pending", "In Progress", "Completed") else "Pending"
+        due_iso = t.dueIso or _offset_iso(2)
+        db.add(
+            Task(
+                meeting_id=mtg.id,
+                user_id=uid,
+                title=t.title.strip(),
+                description=t.description,
+                assignee=t.assignee or "Unassigned",
+                priority=t.priority or "Medium",
+                status=st,
+                completed=st == "Completed" or bool(t.completed),
+                due_iso=due_iso,
+                due_date=t.dueDate or _format_short_date(due_iso),
+                source_quote=t.sourceQuote,
+                source_time=t.sourceTime,
+            )
+        )
+
+    db.commit()
+    db.refresh(mtg)
+    return serialize_meeting(mtg)
+
+
+@router.get("/{meeting_id}")
+def get_meeting(
+    meeting_id: str,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    return serialize_meeting(mtg)
+
+
+@router.patch("/{meeting_id}")
+def update_meeting(
+    meeting_id: str,
+    payload: MeetingUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+
+    if payload.title is not None:
+        mtg.title = payload.title.strip()
+    if payload.summary is not None:
+        mtg.summary = payload.summary
+    if payload.summaryText is not None:
+        mtg.summary_text = payload.summaryText
+    if payload.status is not None:
+        mtg.status = payload.status
+    if payload.notified is not None:
+        mtg.notified = payload.notified
+    if payload.agenda is not None:
+        mtg.agenda = payload.agenda
+    if payload.participants is not None:
+        mtg.participants_json = json.dumps(payload.participants)
+
+    # Refresh formatted report if summary changed
+    if payload.summary is not None and payload.summaryText is None:
+        mtg.summary_text = build_plain_text_report(serialize_meeting(mtg))
+
+    db.commit()
+    db.refresh(mtg)
+    return serialize_meeting(mtg)
+
+
+@router.post("/{meeting_id}/summarize")
+async def summarize_existing_meeting(
+    meeting_id: str,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+
+    file_path = (UPLOAD_DIR / mtg.audio_filename) if mtg.audio_filename else None
+    ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else mtg.user_id)
+    extracted = await analyze_meeting_media(
+        title=mtg.title,
+        file_name=mtg.audio_filename or f"{mtg.title}.{mtg.format.lower()}",
+        file_path=file_path,
+        ai_prefs=ai_prefs,
+    )
+
+    mtg.status = "Completed"
+    mtg.summary = extracted.get("summary", "")
+    mtg.participants_json = json.dumps(extracted.get("participants") or ["Abhinash", "Team"])
+    mtg.discussion_points_json = json.dumps(extracted.get("discussionPoints", []))
+    mtg.decisions_json = json.dumps(extracted.get("decisions", []))
+    mtg.transcript_json = json.dumps(extracted.get("transcript", []))
+
+    for t in extracted.get("tasks", []):
+        due_iso = t.get("dueIso") or _offset_iso(2)
+        db.add(
+            Task(
+                meeting_id=mtg.id,
+                user_id=mtg.user_id,
+                title=t.get("title", "Action item"),
+                description=t.get("description", ""),
+                assignee=t.get("assignee", "Unassigned"),
+                priority=t.get("priority", "Medium"),
+                status="Pending",
+                completed=False,
+                due_iso=due_iso,
+                due_date=t.get("dueDate") or _format_short_date(due_iso),
+                source_quote=t.get("sourceQuote", ""),
+                source_time=t.get("sourceTime", ""),
+            )
+        )
+
+    db.flush()
+    db.refresh(mtg)
+    mtg.summary_text = build_plain_text_report(serialize_meeting(mtg))
+    db.commit()
+    db.refresh(mtg)
+    return serialize_meeting(mtg)
+
+
+@router.get("/{meeting_id}/audio")
+def stream_meeting_audio(
+    meeting_id: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or not mtg.audio_filename:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
+    file_path = UPLOAD_DIR / mtg.audio_filename
+    if not file_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored media file missing")
+    return FileResponse(path=str(file_path), filename=mtg.audio_filename)
+
+
+@router.delete("/{meeting_id}")
+def delete_meeting(
+    meeting_id: str,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, str]:
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+
+    if mtg.audio_filename:
+        file_path = UPLOAD_DIR / mtg.audio_filename
+        if file_path.exists():
+            try:
+                file_path.unlink()
+            except OSError:
+                pass
+
+    db.delete(mtg)
+    db.commit()
+    return {"message": "Meeting deleted"}

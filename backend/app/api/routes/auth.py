@@ -11,9 +11,13 @@ from app.core.logging import get_logger
 from app.core.security import (
     create_access_token,
     create_oauth_state_token,
+    hash_password,
     verify_oauth_state_token,
+    verify_password,
 )
+from app.models.meeting import UserSettings
 from app.models.user import User
+from app.schemas.meeting import ChangePasswordRequest
 from app.schemas.auth import (
     AuthResponse,
     EmailLoginRequest,
@@ -315,3 +319,34 @@ def logout(response: Response) -> MessageResponse:
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     return serialize_user(current_user)
+
+
+@router.post("/change-password", response_model=MessageResponse)
+def change_password(
+    payload: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MessageResponse:
+    if current_user.hashed_password and not verify_password(
+        payload.current_password, current_user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+    current_user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    return MessageResponse(message="Password updated securely.")
+
+
+@router.delete("/account", response_model=MessageResponse)
+def delete_account(
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MessageResponse:
+    db.query(UserSettings).filter(UserSettings.user_id == current_user.id).delete()
+    db.delete(current_user)
+    db.commit()
+    _clear_auth_cookie(response)
+    return MessageResponse(message="Account deleted permanently.")

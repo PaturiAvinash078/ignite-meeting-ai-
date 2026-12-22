@@ -411,6 +411,123 @@ button {
 }
 
 /* ==========================================================================
+   PHONE OTP MODAL (MONOCHROME MATCHING AUTH SYSTEM)
+   ========================================================================== */
+.phone-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.phone-modal-backdrop[hidden] {
+  display: none;
+}
+
+.phone-modal {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 14px;
+  padding: 26px 28px 24px;
+  background: linear-gradient(180deg, #323232 0%, #141414 100%);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+
+.phone-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.phone-modal-head h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-white);
+  margin-bottom: 4px;
+}
+
+.phone-modal-head p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.phone-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-pill);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.phone-modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.phone-modal .field-group {
+  margin-bottom: 18px;
+}
+
+.phone-modal .field-input::placeholder {
+  font-size: 0.95rem;
+}
+
+.dev-otp-banner {
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  color: #86efac;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.dev-otp-banner[hidden] {
+  display: none;
+}
+
+.phone-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.phone-secondary-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-pill);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+}
+
+.phone-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.auth-submit-btn:disabled,
+.social-pill-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
    RESPONSIVE
    ========================================================================== */
 @media (max-width: 520px) {

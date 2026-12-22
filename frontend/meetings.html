@@ -10,8 +10,10 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/home.css" />
   <link rel="stylesheet" href="css/meetings.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
 </head>
 <body>
   <!-- =========================================================
@@ -119,15 +121,15 @@
             <span class="nav-dot-icon" aria-hidden="true"></span>
             <span>Meetings</span>
           </a>
-          <a href="#tasks" class="sidebar-link" data-coming-soon="Tasks">
+          <a href="tasks.html" class="sidebar-link">
             <span class="nav-dot-icon" aria-hidden="true"></span>
             <span>Tasks</span>
           </a>
-          <a href="#analytics" class="sidebar-link" data-coming-soon="Analytics">
+          <a href="analytics.html" class="sidebar-link">
             <span class="nav-dot-icon" aria-hidden="true"></span>
             <span>Analytics</span>
           </a>
-          <a href="#settings" class="sidebar-link" data-coming-soon="Settings">
+          <a href="settings.html" class="sidebar-link">
             <span class="nav-dot-icon" aria-hidden="true"></span>
             <span>Settings</span>
           </a>
@@ -509,6 +511,7 @@
 
   <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
 
+  <script src="js/api.js"></script>
   <script src="js/meetings-store.js"></script>
   <script src="js/meetings.js"></script>
 </body>
