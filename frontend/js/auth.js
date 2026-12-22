@@ -54,7 +54,10 @@ document.addEventListener("DOMContentLoaded", () => {
         JSON.stringify({ identifier, loggedInAt: new Date().toISOString() })
       );
 
-      showMessage(`Welcome back, ${identifier}! Ready for your dashboard.`);
+      showMessage(`Welcome back, ${identifier}! Opening your dashboard...`);
+      setTimeout(() => {
+        window.location.href = "home.html";
+      }, 650);
     });
   }
 
@@ -95,10 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
         JSON.stringify({ name: fullName, email, createdAt: new Date().toISOString() })
       );
 
-      showMessage("Account created! Redirecting to login...");
+      showMessage("Account created! Opening your dashboard...");
       setTimeout(() => {
-        window.location.href = "login.html";
-      }, 1100);
+        window.location.href = "home.html";
+      }, 750);
     });
   }
 
@@ -108,7 +111,14 @@ document.addEventListener("DOMContentLoaded", () => {
   socialBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const provider = btn.dataset.provider || "Provider";
-      showMessage(`Continuing with ${provider}... (ready to connect OAuth backend)`);
+      localStorage.setItem(
+        "clario_user",
+        JSON.stringify({ name: "Abhinash", provider, loggedInAt: new Date().toISOString() })
+      );
+      showMessage(`Signed in with ${provider}! Opening dashboard...`);
+      setTimeout(() => {
+        window.location.href = "home.html";
+      }, 650);
     });
   });
 });

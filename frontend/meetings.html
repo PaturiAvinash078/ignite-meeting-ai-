@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Meetings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/meetings.css" />
+</head>
+<body>
+  <!-- =========================================================
+       MEETING AHEAD POPUP NOTIFICATION ("Ready to Record?")
+  ========================================================= -->
+  <div class="meeting-alert-popup" id="meetingAlertPopup" hidden role="alertdialog" aria-labelledby="alertMeetingTitle">
+    <span class="alert-popup-eyebrow">
+      <span class="rec-pulse-dot" style="background:#60a5fa;"></span>
+      Meeting Ahead &bull; Ready to Record
+    </span>
+    <h4 id="alertMeetingTitle">Upcoming Meeting</h4>
+    <p id="alertMeetingBody">Your scheduled meeting is about to start. Ready to launch the live recorder?</p>
+    <div class="alert-popup-actions">
+      <button type="button" class="btn-primary-white" id="alertStartRecordBtn">Start Recording Now</button>
+      <button type="button" class="btn-secondary-dark" id="alertDismissBtn">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOP FLOATING LIVE RECORDER BAR (SAME AS HOME SECTION)
+  ========================================================= -->
+  <div class="floating-recorder" id="floatingRecorder" hidden role="region" aria-label="Live Meeting Recorder">
+    <div class="recorder-main-bar">
+      <div class="recorder-left-group">
+        <div class="rec-mode-switch" role="tablist" aria-label="Recording format">
+          <button type="button" class="rec-mode-btn active" data-rec-mode="video">Video Area</button>
+          <button type="button" class="rec-mode-btn" data-rec-mode="audio">Audio / Tab</button>
+        </div>
+
+        <select id="recSourceSelect" class="rec-source-select" aria-label="Select meeting platform or source">
+          <option value="Google Meet Tab">Google Meet (Tab)</option>
+          <option value="Zoom Meeting">Zoom Meeting</option>
+          <option value="Microsoft Teams">Microsoft Teams</option>
+          <option value="Browser Tab / Window">Browser Tab / Window</option>
+          <option value="Microphone Only">Microphone Only</option>
+        </select>
+
+        <button type="button" class="rec-ctrl-btn" id="selectAreaBtn">Select Area</button>
+      </div>
+
+      <div class="recorder-center-group">
+        <div class="rec-timer-pill" aria-live="off">
+          <span class="rec-pulse-dot" aria-hidden="true"></span>
+          <span id="recTimerDisplay">00:00:00</span>
+        </div>
+      </div>
+
+      <div class="recorder-right-group">
+        <button type="button" class="rec-ctrl-btn btn-start" id="recStartBtn">Start</button>
+        <button type="button" class="rec-ctrl-btn" id="recPauseBtn" disabled>Pause</button>
+        <button type="button" class="rec-ctrl-btn btn-stop" id="recStopBtn" disabled>Stop</button>
+        <button type="button" class="rec-close-btn" id="recCloseBtn" aria-label="Close recorder">&times;</button>
+      </div>
+    </div>
+
+    <div class="recorder-status-line">
+      <span id="recStatusText">Choose Video Area (snapshot region) or Audio/Tab source, then click Start.</span>
+      <span id="recAreaBadge">Area: Full Capture</span>
+    </div>
+  </div>
+
+  <!-- Snapshot Area Selection Overlay -->
+  <div class="area-select-overlay" id="areaSelectOverlay" hidden>
+    <div class="area-select-box" id="areaSelectBox" hidden>
+      <span class="area-select-dims" id="areaSelectDims">0 &times; 0 px</span>
+    </div>
+    <div class="area-select-hint">
+      Click and drag to select the required recording area &bull; Press Esc to cancel
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APP SHELL (SIDEBAR + MEETINGS WORKSPACE)
+  ========================================================= -->
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-top">
+        <a href="home.html" class="sidebar-brand" aria-label="Clario Home">
+          <svg class="sidebar-brand-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="mtgCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f2f2f2" />
+                <stop offset="48%" stop-color="#a8a8a8" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+            </defs>
+            <path d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6" stroke="url(#mtgCGrad)" stroke-width="9.5" stroke-linecap="round" />
+            <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+            <path d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="sidebar-brand-text">Lario</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="home.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Home</span>
+          </a>
+          <a href="meetings.html" class="sidebar-link active">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Meetings</span>
+          </a>
+          <a href="#tasks" class="sidebar-link" data-coming-soon="Tasks">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Tasks</span>
+          </a>
+          <a href="#analytics" class="sidebar-link" data-coming-soon="Analytics">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Analytics</span>
+          </a>
+          <a href="#settings" class="sidebar-link" data-coming-soon="Settings">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-promo">
+        <div class="promo-dot" aria-hidden="true"></div>
+        <strong>Smarter Meetings.</strong>
+        <span>Greater Productivity.</span>
+      </div>
+    </aside>
+
+    <main class="main-workspace">
+      <div class="ambient-orb-lg" aria-hidden="true"></div>
+      <div class="ambient-orb-sm" aria-hidden="true"></div>
+
+      <!-- 1. TOP SEARCH BAR -->
+      <header class="workspace-topbar">
+        <form class="search-form" id="meetingsSearchForm" role="search">
+          <span class="search-pill-dot" aria-hidden="true"></span>
+          <input
+            type="search"
+            id="meetingsSearchInput"
+            class="search-input"
+            placeholder="Search meetings, transcripts, tasks..."
+            aria-label="Search meetings"
+          />
+          <button type="submit" class="search-submit-btn" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.65" y1="16.65" x2="21" y2="21" />
+            </svg>
+          </button>
+        </form>
+      </header>
+
+      <!-- 2. QUICK ACTIONS (START RECORDING / IMPORT AUDIO / SCHEDULE MEETING) -->
+      <section aria-label="Quick Actions">
+        <div class="section-block-head">
+          <h2>Quick Actions</h2>
+          <span>Capture, import, or plan upcoming meetings</span>
+        </div>
+
+        <div class="quick-actions-grid">
+          <button type="button" class="action-card" id="openLiveRecorderBtn">
+            <div class="action-card-left">
+              <span class="action-badge-icon" aria-hidden="true">
+                <span class="icon-dot-shape"></span>
+              </span>
+              <div class="action-text">
+                <h2>Start Live Recording</h2>
+                <p>Capture live meeting audio or area</p>
+              </div>
+            </div>
+            <span class="action-arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="action-card" id="openImportModalBtn">
+            <div class="action-card-left">
+              <span class="action-badge-icon" aria-hidden="true">
+                <span class="icon-pill-shape"></span>
+              </span>
+              <div class="action-text">
+                <h2>Import Audio / Video</h2>
+                <p>Upload previous meeting recordings</p>
+              </div>
+            </div>
+            <span class="action-arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="action-card" id="openScheduleModalBtn">
+            <div class="action-card-left">
+              <span class="action-badge-icon" aria-hidden="true">
+                <svg class="icon-calendar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="4" width="18" height="17" rx="2.5" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+              </span>
+              <div class="action-text">
+                <h2>Schedule Meeting</h2>
+                <p>Prepare ahead &amp; get ready-to-record alerts</p>
+              </div>
+            </div>
+            <span class="action-arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. MEETING OVERVIEW (TOTAL / SUMMARIZED / TASKS FROM MEETINGS) -->
+      <section aria-label="Meeting Overview">
+        <div class="section-block-head">
+          <h2>Meeting Overview</h2>
+          <span>Click any overview card to inspect detailed breakdown</span>
+        </div>
+
+        <div class="overview-grid">
+          <button type="button" class="overview-card" id="ovTotalCard">
+            <div class="overview-card-top">
+              <span class="overview-label">Total Meetings</span>
+              <span class="overview-link-hint">Details &rsaquo;</span>
+            </div>
+            <span class="overview-number" id="ovTotalCount">0</span>
+            <div class="overview-chips">
+              <span class="ov-chip" id="ovRecordedChip">0 Recorded</span>
+              <span class="ov-chip" id="ovUploadedChip">0 Uploaded</span>
+              <span class="ov-chip" id="ovScheduledChip">0 Scheduled</span>
+            </div>
+          </button>
+
+          <button type="button" class="overview-card" id="ovSummarizedCard">
+            <div class="overview-card-top">
+              <span class="overview-label">Summarized Meetings</span>
+              <span class="overview-link-hint">View Summaries &rsaquo;</span>
+            </div>
+            <span class="overview-number" id="ovSummarizedCount">0</span>
+            <div class="overview-chips">
+              <span class="ov-chip is-done" id="ovCompletedChip">0 Completed</span>
+              <span class="ov-chip" id="ovPendingChip">0 Pending</span>
+            </div>
+          </button>
+
+          <button type="button" class="overview-card" id="ovTasksCard">
+            <div class="overview-card-top">
+              <span class="overview-label">Tasks From Meetings</span>
+              <span class="overview-link-hint">Manage Tasks &rsaquo;</span>
+            </div>
+            <span class="overview-number" id="ovTasksTotalCount">0</span>
+            <div class="overview-chips">
+              <span class="ov-chip is-done" id="ovTasksDoneChip">0 Completed</span>
+              <span class="ov-chip is-urgent" id="ovTasksUrgentChip">0 Important &amp; Urgent</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. ALL MEETINGS LIST + FILTERS (SIMPLE & CLEAN — CLICKS OPEN MEETING DETAILS) -->
+      <section class="meetings-panel" aria-label="All Meetings">
+        <div class="meetings-panel-top">
+          <div class="recent-title-wrap">
+            <span class="recent-dot" aria-hidden="true"></span>
+            <h2 id="allMeetingsHeading">All Meetings</h2>
+          </div>
+
+          <div class="filter-pills" role="tablist" aria-label="Filter meetings by status">
+            <button type="button" class="filter-pill-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-pill-btn" data-filter="recent">Recent</button>
+            <button type="button" class="filter-pill-btn" data-filter="completed">Completed</button>
+            <button type="button" class="filter-pill-btn" data-filter="pending">Pending</button>
+            <button type="button" class="filter-pill-btn" data-filter="upcoming">Upcoming</button>
+          </div>
+        </div>
+
+        <div class="recent-meetings-list" id="meetingsListContainer">
+          <!-- Clean meeting cards rendered by js/meetings.js -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       SCHEDULE MEETING MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="scheduleModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="scheduleModalTitle">Schedule an Upcoming Meeting</h3>
+          <p>Wanted to prepare for upcoming meetings? Schedule it now so Clario alerts you when it&apos;s ready to record.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeScheduleModalBtn" aria-label="Close schedule modal">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <form class="schedule-form" id="scheduleMeetingForm" novalidate>
+          <div class="schedule-field">
+            <label for="schedTitle">Meeting Title *</label>
+            <input type="text" id="schedTitle" placeholder="e.g., Client Product Walkthrough" required />
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="schedDate">Meeting Date *</label>
+              <input type="date" id="schedDate" required />
+            </div>
+            <div class="schedule-field">
+              <label for="schedTime">Meeting Time *</label>
+              <input type="time" id="schedTime" required />
+            </div>
+          </div>
+
+          <div class="schedule-row-2">
+            <div class="schedule-field">
+              <label for="schedPlatform">Meeting Platform</label>
+              <select id="schedPlatform">
+                <option value="Google Meet">Google Meet</option>
+                <option value="Zoom Meeting">Zoom Meeting</option>
+                <option value="Microsoft Teams">Microsoft Teams</option>
+                <option value="In-Person / Other">In-Person / Other</option>
+              </select>
+            </div>
+            <div class="schedule-field">
+              <label for="schedReminder">Ready-to-Record Reminder</label>
+              <select id="schedReminder">
+                <option value="0">At meeting start time</option>
+                <option value="5">5 minutes before</option>
+                <option value="10" selected>10 minutes before</option>
+                <option value="15">15 minutes before</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="schedule-field">
+            <label for="schedParticipants">Participants (comma-separated)</label>
+            <input type="text" id="schedParticipants" placeholder="Abhinash, Priya, Rahul" />
+          </div>
+
+          <div class="schedule-field">
+            <label for="schedAgenda">Agenda / Preparation Notes</label>
+            <textarea id="schedAgenda" rows="3" placeholder="Key points to cover or questions to ask..."></textarea>
+          </div>
+
+          <p class="upload-error-msg" id="scheduleErrorMsg" aria-live="polite"></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary-dark" id="testAlertPopupBtn">
+              Test &ldquo;Meeting Ahead&rdquo; Popup
+            </button>
+            <button type="submit" class="btn-primary-white">Save Scheduled Meeting</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IMPORT RECORDED MEETING MODAL (SAME AS HOME)
+  ========================================================= -->
+  <div class="modal-backdrop" id="importModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="importModalTitle">Import Recorded Meeting</h3>
+          <p id="importModalSubtitle">Drag and drop an audio or video file or select one from your device.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeImportModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-step" id="uploadStep">
+        <div class="formats-strip">
+          <span class="format-chip">MP3</span>
+          <span class="format-chip">WAV</span>
+          <span class="format-chip">M4A</span>
+          <span class="format-chip">OGG</span>
+          <span class="format-chip">MP4</span>
+          <span class="format-chip">MOV</span>
+          <span class="format-chip">WebM</span>
+          <span class="format-chip">VTT / SRT / TXT</span>
+          <span class="format-chip">Max 200 MB</span>
+        </div>
+
+        <div class="dropzone" id="fileDropzone" tabindex="0" role="button">
+          <input
+            type="file"
+            id="meetingFileInput"
+            accept=".mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm,.vtt,.srt,.txt,audio/*,video/*"
+            hidden
+          />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <h4>Drag &amp; drop your meeting audio or video here</h4>
+          <p>or click below to select a file from your laptop</p>
+          <button type="button" class="btn-primary-white" id="browseFileBtn">Select from Device</button>
+        </div>
+
+        <p class="upload-error-msg" id="uploadErrorMsg" aria-live="polite"></p>
+
+        <div class="selected-file-card" id="selectedFileCard" hidden>
+          <div class="selected-file-top">
+            <div>
+              <strong id="selectedFileName">meeting.mp4</strong>
+              <span id="selectedFileMeta">12.4 MB &bull; MP4</span>
+            </div>
+            <button type="button" class="btn-secondary-dark" id="clearFileBtn">Change File</button>
+          </div>
+
+          <div class="title-input-row">
+            <label for="meetingTitleInput">Meeting Title</label>
+            <input type="text" id="meetingTitleInput" placeholder="e.g., Weekly Product Sync" />
+          </div>
+
+          <div id="localMediaPreviewWrap"></div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary-dark" id="savePendingBtn">Save as Pending</button>
+            <button type="button" class="btn-primary-white" id="startSummarizeBtn">Start Summarizing</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-step" id="processingStep" hidden>
+        <div class="processing-box">
+          <div class="spinner-ring" aria-hidden="true"></div>
+          <h4>Generating Meeting Text Summary...</h4>
+          <ul class="processing-steps">
+            <li id="procStep1">1. Validating &amp; reading media file</li>
+            <li id="procStep2">2. Transcribing conversation &amp; identifying speakers</li>
+            <li id="procStep3">3. Generating structured summary, decisions &amp; tasks</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-step" id="previewStep" hidden>
+        <div class="preview-prompt-banner">
+          <div>
+            <strong>Meeting text document is ready!</strong>
+            <span>Preview the complete text document and confirm to save it to Meetings.</span>
+          </div>
+          <button type="button" class="btn-secondary-dark" id="toggleFullDocBtn">
+            Preview Complete Text Document
+          </button>
+        </div>
+
+        <div id="fullDocContainer" hidden>
+          <textarea id="generatedDocTextarea" class="doc-preview-textarea"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary-dark" id="copyGeneratedDocBtn">Copy Text</button>
+          <button type="button" class="btn-secondary-dark" id="downloadGeneratedDocBtn">Download .txt</button>
+          <button type="button" class="btn-primary-white" id="confirmSaveMeetingBtn">
+            Confirm &amp; Save to Meetings
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       OVERVIEW BREAKDOWN MODAL (TOTAL / SUMMARIES / MEETING TASKS)
+  ========================================================= -->
+  <div class="modal-backdrop" id="overviewModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="overviewModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="overviewModalTitle">Overview Details</h3>
+          <p id="overviewModalSubtitle">Inspect breakdown</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeOverviewModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-step">
+        <div id="overviewModalControls" style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <div class="breakdown-list" id="overviewModalList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/meetings-store.js"></script>
+  <script src="js/meetings.js"></script>
+</body>
+</html>

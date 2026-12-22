@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Home Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/home.css" />
+</head>
+<body>
+  <!-- =========================================================
+       TOP FLOATING LIVE RECORDER BAR (SNAPSHOT-STYLE TOOLBAR)
+  ========================================================= -->
+  <div class="floating-recorder" id="floatingRecorder" hidden role="region" aria-label="Live Meeting Recorder">
+    <div class="recorder-main-bar">
+      <!-- Left: Format Mode + Platform / Source -->
+      <div class="recorder-left-group">
+        <div class="rec-mode-switch" role="tablist" aria-label="Recording format">
+          <button type="button" class="rec-mode-btn active" data-rec-mode="video">Video Area</button>
+          <button type="button" class="rec-mode-btn" data-rec-mode="audio">Audio / Tab</button>
+        </div>
+
+        <select id="recSourceSelect" class="rec-source-select" aria-label="Select meeting platform or source">
+          <option value="Google Meet Tab">Google Meet (Tab)</option>
+          <option value="Zoom Meeting">Zoom Meeting</option>
+          <option value="Microsoft Teams">Microsoft Teams</option>
+          <option value="Browser Tab / Window">Browser Tab / Window</option>
+          <option value="Microphone Only">Microphone Only</option>
+        </select>
+
+        <button type="button" class="rec-ctrl-btn" id="selectAreaBtn">
+          Select Area
+        </button>
+      </div>
+
+      <!-- Center: Live Timer -->
+      <div class="recorder-center-group">
+        <div class="rec-timer-pill" aria-live="off">
+          <span class="rec-pulse-dot" aria-hidden="true"></span>
+          <span id="recTimerDisplay">00:00:00</span>
+        </div>
+      </div>
+
+      <!-- Right: Start / Pause / Stop / Close -->
+      <div class="recorder-right-group">
+        <button type="button" class="rec-ctrl-btn btn-start" id="recStartBtn">Start</button>
+        <button type="button" class="rec-ctrl-btn" id="recPauseBtn" disabled>Pause</button>
+        <button type="button" class="rec-ctrl-btn btn-stop" id="recStopBtn" disabled>Stop</button>
+        <button type="button" class="rec-close-btn" id="recCloseBtn" aria-label="Close recorder">&times;</button>
+      </div>
+    </div>
+
+    <div class="recorder-status-line">
+      <span id="recStatusText">Choose Video Area (snapshot region) or Audio/Tab source, then click Start.</span>
+      <span id="recAreaBadge">Area: Full Capture</span>
+    </div>
+  </div>
+
+  <!-- Snapshot-Style Drag Area Selection Overlay -->
+  <div class="area-select-overlay" id="areaSelectOverlay" hidden>
+    <div class="area-select-box" id="areaSelectBox" hidden>
+      <span class="area-select-dims" id="areaSelectDims">0 &times; 0 px</span>
+    </div>
+    <div class="area-select-hint">
+      Click and drag to select the required recording area &bull; Press Esc to cancel
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APP SHELL (SIDEBAR + HOME WORKSPACE)
+  ========================================================= -->
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-top">
+        <!-- Brand Logo: CLario -->
+        <a href="home.html" class="sidebar-brand" aria-label="Clario Home">
+          <svg
+            class="sidebar-brand-icon"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="dashCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f2f2f2" />
+                <stop offset="48%" stop-color="#a8a8a8" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+              <linearGradient id="dashInnerGrad" x1="14" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d8d8d8" />
+                <stop offset="100%" stop-color="#606060" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6"
+              stroke="url(#dashCGrad)"
+              stroke-width="9.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M46.8 20.8C43.3 15.6 37.6 12.2 31 12.2C20.6 12.2 12.2 20.6 12.2 31C12.2 41.4 20.6 49.8 31 49.8C37.7 49.8 43.5 46.3 47 41"
+              stroke="url(#dashInnerGrad)"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              opacity="0.7"
+            />
+            <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+            <path
+              d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5"
+              stroke="#f5f5f5"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="sidebar-brand-text">Lario</span>
+        </a>
+
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar-nav">
+          <a href="home.html" class="sidebar-link active">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Home</span>
+          </a>
+          <a href="meetings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Meetings</span>
+          </a>
+          <a href="#tasks" class="sidebar-link" data-coming-soon="Tasks">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Tasks</span>
+          </a>
+          <a href="#analytics" class="sidebar-link" data-coming-soon="Analytics">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Analytics</span>
+          </a>
+          <a href="#settings" class="sidebar-link" data-coming-soon="Settings">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Sidebar Card -->
+      <div class="sidebar-promo">
+        <div class="promo-dot" aria-hidden="true"></div>
+        <strong>Smarter Meetings.</strong>
+        <span>Greater Productivity.</span>
+      </div>
+    </aside>
+
+    <!-- MAIN HOME WORKSPACE -->
+    <main class="main-workspace">
+      <div class="ambient-orb-lg" aria-hidden="true"></div>
+      <div class="ambient-orb-sm" aria-hidden="true"></div>
+
+      <!-- Top Search Bar (Directs to Meetings & Searches There) -->
+      <header class="workspace-topbar">
+        <form class="search-form" id="topSearchForm" role="search">
+          <span class="search-pill-dot" aria-hidden="true"></span>
+          <input
+            type="search"
+            id="topSearchInput"
+            class="search-input"
+            placeholder="Search meetings, tasks..."
+            aria-label="Search meetings and tasks"
+          />
+          <button type="submit" class="search-submit-btn" aria-label="Search in Meetings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.65" y1="16.65" x2="21" y2="21" />
+            </svg>
+          </button>
+        </form>
+      </header>
+
+      <!-- Welcome Header + Metallic 3D Microphone Graphic -->
+      <section class="welcome-row">
+        <div class="welcome-copy">
+          <p class="welcome-prefix">Welcome back,</p>
+          <h1 class="welcome-name" id="welcomeUserName">Abhinash!</h1>
+          <p class="welcome-subtext">
+            Turn your meetings into actionable insights with AI.
+          </p>
+        </div>
+
+        <div class="welcome-visual" aria-hidden="true">
+          <svg class="studio-mic-svg" viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="micBody" x1="95" y1="26" x2="168" y2="142" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8b8b8b" />
+                <stop offset="35%" stop-color="#3c3c3c" />
+                <stop offset="70%" stop-color="#191919" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+              <linearGradient id="micMesh" x1="100" y1="24" x2="162" y2="92" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#a5a5a5" />
+                <stop offset="50%" stop-color="#454545" />
+                <stop offset="100%" stop-color="#1e1e1e" />
+              </linearGradient>
+              <linearGradient id="orbitStroke" x1="25" y1="145" x2="235" y2="75" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                <stop offset="50%" stop-color="#888888" stop-opacity="0.25" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.75" />
+              </linearGradient>
+            </defs>
+
+            <!-- Back Orbit Arc -->
+            <ellipse
+              cx="130"
+              cy="108"
+              rx="106"
+              ry="34"
+              transform="rotate(-19 130 108)"
+              stroke="url(#orbitStroke)"
+              stroke-width="1.3"
+            />
+            <circle cx="46" cy="137" r="2.6" fill="#ffffff" opacity="0.85" />
+            <circle cx="218" cy="79" r="2" fill="#d4d4d4" opacity="0.8" />
+
+            <!-- Microphone Stand Base -->
+            <ellipse cx="130" cy="198" rx="40" ry="11" fill="#1b1b1b" stroke="#454545" stroke-width="1.5" />
+            <ellipse cx="130" cy="195" rx="30" ry="7" fill="#2c2c2c" />
+            <rect x="122" y="160" width="16" height="36" rx="4" fill="url(#micBody)" />
+
+            <!-- U-Mount Yoke -->
+            <path
+              d="M84 95V120C84 145 104 164 130 164C156 164 176 145 176 120V95"
+              stroke="#3a3a3a"
+              stroke-width="8"
+              stroke-linecap="round"
+            />
+            <circle cx="84" cy="95" r="7" fill="#525252" stroke="#1b1b1b" stroke-width="2" />
+            <circle cx="176" cy="95" r="7" fill="#525252" stroke="#1b1b1b" stroke-width="2" />
+
+            <!-- Condenser Capsule -->
+            <rect x="97" y="22" width="66" height="128" rx="33" fill="url(#micBody)" stroke="#5c5c5c" stroke-width="1.5" />
+            <!-- Top Mesh Grille -->
+            <path d="M98 55C98 36.8 112.3 22.5 130 22.5C147.7 22.5 162 36.8 162 55V84H98V55Z" fill="url(#micMesh)" />
+            <!-- Mesh Horizontal Lines -->
+            <g stroke="#1a1a1a" stroke-width="1.2" opacity="0.65">
+              <line x1="101" y1="42" x2="159" y2="42" />
+              <line x1="99" y1="50" x2="161" y2="50" />
+              <line x1="99" y1="58" x2="161" y2="58" />
+              <line x1="99" y1="66" x2="161" y2="66" />
+              <line x1="99" y1="74" x2="161" y2="74" />
+            </g>
+            <!-- Metallic Band -->
+            <rect x="97" y="83" width="66" height="6" fill="#707070" />
+            <!-- Center Specular Highlight -->
+            <rect x="108" y="96" width="8" height="38" rx="4" fill="#ffffff" opacity="0.16" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- Two Primary Action Cards -->
+      <section class="action-cards-grid" aria-label="Meeting Capture Actions">
+        <!-- Import Recorded Meeting -->
+        <button type="button" class="action-card" id="openImportModalBtn">
+          <div class="action-card-left">
+            <span class="action-badge-icon" aria-hidden="true">
+              <span class="icon-pill-shape"></span>
+            </span>
+            <div class="action-text">
+              <h2>Import Recorded Meeting</h2>
+              <p>Upload audio or video file</p>
+            </div>
+          </div>
+          <span class="action-arrow-circle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </span>
+        </button>
+
+        <!-- Start Live Recording -->
+        <button type="button" class="action-card" id="openLiveRecorderBtn">
+          <div class="action-card-left">
+            <span class="action-badge-icon" aria-hidden="true">
+              <span class="icon-dot-shape"></span>
+            </span>
+            <div class="action-text">
+              <h2>Start Live Recording</h2>
+              <p>Record your meeting now</p>
+            </div>
+          </div>
+          <span class="action-arrow-circle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </span>
+        </button>
+      </section>
+
+      <!-- Recent Meetings Panel -->
+      <section class="recent-panel" aria-label="Recent Meetings">
+        <div class="recent-panel-head">
+          <div class="recent-title-wrap">
+            <span class="recent-dot" aria-hidden="true"></span>
+            <h2>Recent Meetings</h2>
+          </div>
+          <a href="meetings.html" class="view-all-link">View All</a>
+        </div>
+
+        <div class="recent-meetings-list" id="recentMeetingsList">
+          <!-- Populated dynamically by js/home.js -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       LARGE IMPORT & SUMMARIZATION DIALOG MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="importModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="importModalTitle">Import Recorded Meeting</h3>
+          <p id="importModalSubtitle">Drag and drop an audio or video file or select one from your device.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeImportModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <!-- STEP 1: Upload / Dropzone -->
+      <div class="modal-step" id="uploadStep">
+        <div class="formats-strip" aria-label="Allowed file formats">
+          <span class="format-chip">MP3</span>
+          <span class="format-chip">WAV</span>
+          <span class="format-chip">M4A</span>
+          <span class="format-chip">OGG</span>
+          <span class="format-chip">MP4</span>
+          <span class="format-chip">MOV</span>
+          <span class="format-chip">WebM</span>
+          <span class="format-chip">VTT / SRT / TXT</span>
+          <span class="format-chip">Max 200 MB</span>
+        </div>
+
+        <div class="dropzone" id="fileDropzone" tabindex="0" role="button" aria-label="Drop meeting file or click to browse">
+          <input
+            type="file"
+            id="meetingFileInput"
+            accept=".mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm,.vtt,.srt,.txt,audio/*,video/*"
+            hidden
+          />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <h4>Drag &amp; drop your meeting audio or video here</h4>
+          <p>or click below to select a file from your laptop</p>
+          <button type="button" class="btn-primary-white" id="browseFileBtn">Select from Device</button>
+        </div>
+
+        <p class="upload-error-msg" id="uploadErrorMsg" aria-live="polite"></p>
+
+        <!-- Selected File Preview Card -->
+        <div class="selected-file-card" id="selectedFileCard" hidden>
+          <div class="selected-file-top">
+            <div>
+              <strong id="selectedFileName">meeting.mp4</strong>
+              <span id="selectedFileMeta">12.4 MB &bull; MP4</span>
+            </div>
+            <button type="button" class="btn-secondary-dark" id="clearFileBtn">Change File</button>
+          </div>
+
+          <div class="title-input-row">
+            <label for="meetingTitleInput">Meeting Title</label>
+            <input type="text" id="meetingTitleInput" placeholder="e.g., Weekly Product Sync" />
+          </div>
+
+          <div id="localMediaPreviewWrap"></div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary-dark" id="savePendingBtn">Save as Pending</button>
+            <button type="button" class="btn-primary-white" id="startSummarizeBtn">Start Summarizing</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Summarization Processing -->
+      <div class="modal-step" id="processingStep" hidden>
+        <div class="processing-box">
+          <div class="spinner-ring" aria-hidden="true"></div>
+          <h4>Generating Meeting Text Summary...</h4>
+          <p style="font-size: 0.86rem; color: #9a9a9a; margin-top: 6px;">
+            Clario is analyzing your meeting file and building the complete text document.
+          </p>
+          <ul class="processing-steps">
+            <li id="procStep1">1. Validating &amp; reading media file</li>
+            <li id="procStep2">2. Transcribing conversation &amp; identifying speakers</li>
+            <li id="procStep3">3. Generating structured text summary &amp; action items</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- STEP 3: Completion Prompt + Full Text Document Preview + Confirm & Save -->
+      <div class="modal-step" id="previewStep" hidden>
+        <div class="preview-prompt-banner">
+          <div>
+            <strong>Meeting text document is ready!</strong>
+            <span>Would you like to preview the complete text document before saving to Meetings?</span>
+          </div>
+          <button type="button" class="btn-secondary-dark" id="toggleFullDocBtn">
+            Preview Complete Text Document
+          </button>
+        </div>
+
+        <div id="fullDocContainer" hidden>
+          <textarea
+            id="generatedDocTextarea"
+            class="doc-preview-textarea"
+            aria-label="Generated meeting text document"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary-dark" id="copyGeneratedDocBtn">Copy Text</button>
+          <button type="button" class="btn-secondary-dark" id="downloadGeneratedDocBtn">Download .txt</button>
+          <button type="button" class="btn-primary-white" id="confirmSaveMeetingBtn">
+            Confirm &amp; Save to Meetings
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MEETING REVIEW / PENDING ACTION MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="reviewModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="reviewModalTitle">Meeting Document</h3>
+          <p id="reviewModalMeta">Date &bull; Status</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeReviewModalBtn" aria-label="Close review modal">&times;</button>
+      </div>
+
+      <div class="modal-step">
+        <div id="reviewCompletedView">
+          <textarea id="reviewDocTextarea" class="doc-preview-textarea" readonly></textarea>
+          <div class="modal-actions">
+            <a href="meeting-detail.html" class="btn-secondary-dark" id="openFullDetailLink" style="display:inline-flex;align-items:center;">Open Full Details &rarr;</a>
+            <button type="button" class="btn-secondary-dark" id="copyReviewDocBtn">Copy Text</button>
+            <button type="button" class="btn-primary-white" id="downloadReviewDocBtn">Download .txt</button>
+          </div>
+        </div>
+
+        <div id="reviewPendingView" hidden>
+          <div class="preview-prompt-banner">
+            <div>
+              <strong>Text summary generation is still pending.</strong>
+              <span>Generate the complete text summary now and mark this meeting as Completed.</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-primary-white" id="generatePendingNowBtn">
+              Generate Text Summary Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/meetings-store.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
