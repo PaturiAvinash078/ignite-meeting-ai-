@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Sign up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+</head>
+<body>
+  <main class="auth-page">
+    <a href="index.html" class="back-home-link">&larr; Home</a>
+
+    <div class="auth-wrapper">
+      <!-- Brand Logo: CLario -->
+      <a href="index.html" class="auth-brand" aria-label="Clario Home">
+        <svg
+          class="auth-brand-icon"
+          viewBox="0 0 64 64"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="authCGradSignup" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f2f2f2" />
+              <stop offset="48%" stop-color="#a8a8a8" />
+              <stop offset="100%" stop-color="#4e4e4e" />
+            </linearGradient>
+            <linearGradient id="authInnerGradSignup" x1="14" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#d8d8d8" />
+              <stop offset="100%" stop-color="#606060" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6"
+            stroke="url(#authCGradSignup)"
+            stroke-width="9.5"
+            stroke-linecap="round"
+          />
+          <path
+            d="M46.8 20.8C43.3 15.6 37.6 12.2 31 12.2C20.6 12.2 12.2 20.6 12.2 31C12.2 41.4 20.6 49.8 31 49.8C37.7 49.8 43.5 46.3 47 41"
+            stroke="url(#authInnerGradSignup)"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            opacity="0.7"
+          />
+          <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+          <path
+            d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5"
+            stroke="#f5f5f5"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          />
+          <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+          <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+          <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+        <span class="auth-brand-text">Lario</span>
+      </a>
+
+      <!-- Welcome Header -->
+      <h1 class="auth-heading">Create Account</h1>
+      <p class="auth-switch">
+        Already have an account? <a href="login.html">Log in</a>
+      </p>
+
+      <!-- Sign Up Card (Identical Design System) -->
+      <section class="auth-card signup-card" aria-label="Sign up form">
+        <form class="auth-form" id="signupForm" novalidate>
+          <div class="field-group">
+            <input
+              type="text"
+              id="signupName"
+              name="fullName"
+              class="field-input"
+              placeholder="FULL NAME"
+              autocomplete="name"
+              aria-label="Full name"
+              required
+            />
+            <span class="field-error-text" id="signupNameError" aria-live="polite"></span>
+          </div>
+
+          <div class="field-group">
+            <input
+              type="email"
+              id="signupEmail"
+              name="email"
+              class="field-input"
+              placeholder="EMAIL"
+              autocomplete="email"
+              aria-label="Email address"
+              required
+            />
+            <span class="field-error-text" id="signupEmailError" aria-live="polite"></span>
+          </div>
+
+          <div class="field-group">
+            <input
+              type="password"
+              id="signupPassword"
+              name="password"
+              class="field-input"
+              placeholder="PASSWORD"
+              autocomplete="new-password"
+              aria-label="Password"
+              required
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              data-toggle-target="signupPassword"
+              aria-label="Show password"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <span class="field-error-text" id="signupPasswordError" aria-live="polite"></span>
+          </div>
+
+          <div class="field-group">
+            <input
+              type="password"
+              id="signupConfirm"
+              name="confirmPassword"
+              class="field-input"
+              placeholder="CONFIRM PASSWORD"
+              autocomplete="new-password"
+              aria-label="Confirm password"
+              required
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              data-toggle-target="signupConfirm"
+              aria-label="Show confirm password"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <span class="field-error-text" id="signupConfirmError" aria-live="polite"></span>
+          </div>
+
+          <p class="auth-message" id="authMessage" aria-live="polite"></p>
+
+          <button type="submit" class="auth-submit-btn">Sign up</button>
+        </form>
+
+        <!-- Divider -->
+        <div class="auth-divider" aria-hidden="true">
+          <span>OR</span>
+        </div>
+
+        <!-- Social Sign Up Pills -->
+        <div class="social-auth-list">
+          <button type="button" class="social-pill-btn" data-provider="Google">
+            <span class="social-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.9 3.5 14.7 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12S6.8 21.5 12 21.5c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z" />
+                <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.2-.2-1.8H12v3.8h5.1c-.2 1.2-.9 2.2-2 2.9l3.1 2.4c1.8-1.7 2.9-4.2 2.9-7.3z" />
+                <path fill="#34A853" d="M12 21.5c2.6 0 4.7-.8 6.2-2.3l-3.1-2.4c-.8.6-1.9 1-3.1 1-2.4 0-4.4-1.6-5.1-3.8l-3.2 2.5c1.5 3 4.7 5 8.3 5z" />
+                <path fill="#FBBC05" d="M6.9 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2L3.7 7.5C3 8.8 2.5 10.4 2.5 12s.5 3.2 1.2 4.5L6.9 14z" />
+              </svg>
+            </span>
+            <span>Continue with google</span>
+          </button>
+
+          <button type="button" class="social-pill-btn" data-provider="GitHub">
+            <span class="social-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="#ffffff">
+                <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.56 2.35 1.11 2.92.85.09-.67.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z" />
+              </svg>
+            </span>
+            <span>Continue with github</span>
+          </button>
+
+          <button type="button" class="social-pill-btn" data-provider="Phone">
+            <span class="social-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="#ffffff">
+                <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z" />
+              </svg>
+            </span>
+            <span>Continue with phone</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Phone OTP Authentication Modal -->
+  <div class="phone-modal-backdrop" id="phoneOtpModal" hidden>
+    <div class="phone-modal" role="dialog" aria-modal="true" aria-labelledby="phoneModalTitle">
+      <div class="phone-modal-head">
+        <div>
+          <h2 id="phoneModalTitle">Continue with Phone</h2>
+          <p id="phoneModalSubtitle">Verify your phone number with a 6-digit OTP to create your account.</p>
+        </div>
+        <button type="button" class="phone-modal-close" id="closePhoneModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="phoneRequestForm" novalidate>
+        <div class="field-group">
+          <input
+            type="tel"
+            id="otpPhoneInput"
+            class="field-input"
+            placeholder="PHONE (+91 9876543210)"
+            autocomplete="tel"
+            required
+          />
+        </div>
+        <p class="auth-message" id="phoneModalMessage" aria-live="polite"></p>
+        <div class="phone-modal-actions">
+          <button type="submit" class="auth-submit-btn" id="sendOtpBtn" style="height:40px;font-size:0.95rem;">
+            Send OTP
+          </button>
+        </div>
+      </form>
+
+      <form id="phoneVerifyForm" hidden novalidate>
+        <div class="dev-otp-banner" id="devOtpBanner" hidden></div>
+        <div class="field-group">
+          <input
+            type="text"
+            id="otpCodeInput"
+            class="field-input"
+            placeholder="ENTER 6-DIGIT OTP"
+            inputmode="numeric"
+            maxlength="8"
+            required
+          />
+        </div>
+        <div class="field-group">
+          <input
+            type="text"
+            id="otpNameInput"
+            class="field-input"
+            placeholder="FULL NAME"
+            autocomplete="name"
+          />
+        </div>
+        <p class="auth-message" id="phoneVerifyMessage" aria-live="polite"></p>
+        <div class="phone-modal-actions">
+          <button type="button" class="phone-secondary-btn" id="backToPhoneBtn">Back</button>
+          <button type="submit" class="auth-submit-btn" id="verifyOtpBtn" style="height:40px;font-size:0.95rem;">
+            Verify &amp; Sign up
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js?v=3"></script>
+  <script src="js/auth.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Turn Conversations into Action</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+</head>
+<body>
+  <!-- =========================================================
+       TOP NAVIGATION HEADER
+  ========================================================= -->
+  <header class="site-header" id="siteHeader">
+    <!-- Brand Logo: CLario -->
+    <a href="#home" class="brand-logo" aria-label="Clario Home">
+      <svg
+        class="brand-icon"
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="clarioCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f2f2f2" />
+            <stop offset="48%" stop-color="#a8a8a8" />
+            <stop offset="100%" stop-color="#4e4e4e" />
+          </linearGradient>
+          <linearGradient id="clarioInnerGrad" x1="14" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d8d8d8" />
+            <stop offset="100%" stop-color="#606060" />
+          </linearGradient>
+        </defs>
+
+        <!-- Outer Stylized Metallic C -->
+        <path
+          d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6"
+          stroke="url(#clarioCGrad)"
+          stroke-width="9.5"
+          stroke-linecap="round"
+        />
+        <!-- Subtle Inner Rim Highlight -->
+        <path
+          d="M46.8 20.8C43.3 15.6 37.6 12.2 31 12.2C20.6 12.2 12.2 20.6 12.2 31C12.2 41.4 20.6 49.8 31 49.8C37.7 49.8 43.5 46.3 47 41"
+          stroke="url(#clarioInnerGrad)"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          opacity="0.7"
+        />
+
+        <!-- Microphone Capsule -->
+        <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+        <!-- Microphone Cradle -->
+        <path
+          d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5"
+          stroke="#f5f5f5"
+          stroke-width="2.6"
+          stroke-linecap="round"
+        />
+        <!-- Microphone Stand -->
+        <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+        <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+
+        <!-- Three Soundwave Lines Radiating Right -->
+        <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+        <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+        <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+      </svg>
+      <span class="brand-text">Lario</span>
+    </a>
+
+    <!-- Center Pill Navigation -->
+    <nav class="pill-nav" aria-label="Primary Navigation">
+      <a href="#home" class="nav-link active" data-section="home">Home</a>
+      <a href="#about" class="nav-link" data-section="about">About Us</a>
+      <a href="#features" class="nav-link" data-section="features">Features</a>
+      <a href="#help" class="nav-link" data-section="help">Help</a>
+    </nav>
+
+    <!-- Right Get Started CTA -->
+    <a href="login.html" class="btn-surface header-cta">Get Started</a>
+  </header>
+
+  <!-- =========================================================
+       SECTION 1: INTRO / HERO SCREEN (PROPORTIONED EXACT DESIGN)
+  ========================================================= -->
+  <main>
+    <section class="hero-section" id="home">
+      <!-- Background Layer: Radial Glow + Soundwave Bars -->
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-glow-back"></div>
+        <div class="soundwave-bars" id="soundwaveBars">
+          <span class="wave-bar" style="--bar-h: 22%;"></span>
+          <span class="wave-bar" style="--bar-h: 38%;"></span>
+          <span class="wave-bar" style="--bar-h: 33%;"></span>
+          <span class="wave-bar" style="--bar-h: 43%;"></span>
+          <span class="wave-bar" style="--bar-h: 74%;"></span>
+          <span class="wave-bar" style="--bar-h: 60%;"></span>
+          <span class="wave-bar" style="--bar-h: 56%;"></span>
+          <span class="wave-bar" style="--bar-h: 38%;"></span>
+          <span class="wave-bar" style="--bar-h: 24%;"></span>
+          <span class="wave-bar" style="--bar-h: 25%;"></span>
+          <span class="wave-bar" style="--bar-h: 37%;"></span>
+          <span class="wave-bar" style="--bar-h: 51%;"></span>
+          <span class="wave-bar" style="--bar-h: 68%;"></span>
+          <span class="wave-bar" style="--bar-h: 58%;"></span>
+          <span class="wave-bar" style="--bar-h: 44%;"></span>
+          <span class="wave-bar" style="--bar-h: 73%;"></span>
+          <span class="wave-bar" style="--bar-h: 36%;"></span>
+          <span class="wave-bar" style="--bar-h: 22%;"></span>
+        </div>
+        <div class="hero-glow-front"></div>
+      </div>
+
+      <!-- Hero Foreground Content -->
+      <div class="hero-content">
+        <h1 class="hero-title">
+          <span class="title-regular">&quot;Turn</span> <span class="title-bold">Conversations</span><br />
+          <span class="title-regular">into</span> <span class="title-bold">Action.&quot;</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          &quot;Missed something important? Clario remembers.&quot;
+        </p>
+
+        <p class="hero-tagline">
+          &quot;Smart Meetings. Clear Actions. Better Results.&quot;
+        </p>
+
+        <div class="hero-actions">
+          <a href="login.html" class="btn-surface hero-btn">Get Started</a>
+          <a href="#about" class="btn-surface hero-btn" id="learnMoreBtn">Learn More</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: ABOUT US
+    ========================================================= -->
+    <section class="content-section about-section" id="about">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="section-eyebrow">About Us</span>
+          <h2 class="section-title">Every Meeting Deserves Clear Execution</h2>
+          <p class="section-description">
+            Teams spend hours in discussions, yet critical decisions and verbal commitments
+            often get lost in scattered notes. <strong>Clario</strong> listens, understands who
+            said what, and turns raw conversations into verified summaries, assigned tasks, and
+            trackable progress &mdash; automatically.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="info-card">
+            <span class="card-index">01</span>
+            <h3>Zero Missed Commitments</h3>
+            <p>
+              Automatically captures every action item, owner, priority level, and deadline
+              directly from live or recorded meetings.
+            </p>
+          </article>
+
+          <article class="info-card">
+            <span class="card-index">02</span>
+            <h3>Source-Grounded Accuracy</h3>
+            <p>
+              Every summary bullet and task stays linked to the exact speaker quote and audio
+              timestamp so nothing is hallucinated.
+            </p>
+          </article>
+
+          <article class="info-card">
+            <span class="card-index">03</span>
+            <h3>Built for Fast-Moving Teams</h3>
+            <p>
+              Move seamlessly from discussion to execution with an interactive Kanban board,
+              cross-meeting memory, and instant exports.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3: FEATURES
+    ========================================================= -->
+    <section class="content-section features-section" id="features">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="section-eyebrow">Features</span>
+          <h2 class="section-title">Everything You Need From Recording to Delivery</h2>
+          <p class="section-description">
+            Designed as a complete AI-powered meeting summarization and task management system.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+              </svg>
+            </div>
+            <h3>Live Recording &amp; Uploads</h3>
+            <p>
+              Record meetings live from your browser, upload audio/video files, or import VTT/SRT
+              transcripts in one click.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h3>Speaker Diarization</h3>
+            <p>
+              Distinguishes every speaker clearly, measures talk-time balance, and links insights
+              directly to exact audio moments.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </div>
+            <h3>Structured AI Summaries</h3>
+            <p>
+              Generates executive TL;DRs, topic timelines, key decisions made, and unresolved risks
+              or blockers instantly.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="5" height="18" rx="1.5" />
+                <rect x="10" y="3" width="5" height="12" rx="1.5" />
+                <rect x="17" y="3" width="4" height="15" rx="1.5" />
+              </svg>
+            </div>
+            <h3>Smart Kanban Task Board</h3>
+            <p>
+              Auto-extracted tasks arrive with assignees, priorities, and due dates ready to drag
+              across To Do, In Progress, Blocked, and Done.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <h3>Ask My Meetings Copilot</h3>
+            <p>
+              Query past meetings in natural language to retrieve decisions, overdue carry-over
+              tasks, and cited answers in seconds.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+            <h3>One-Click Export &amp; Sync</h3>
+            <p>
+              Export polished PDF minutes, Markdown, JSON, CSV, or calendar invites &mdash; and sync tasks
+              straight to Slack or GitHub.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 4: CLARIO AI – HELP CENTER (FULL SPECIFICATION)
+    ========================================================= -->
+    <section class="content-section help-section" id="help">
+      <div class="section-container">
+        <!-- Help Center Header -->
+        <div class="section-header help-header">
+          <span class="section-eyebrow">Help Center</span>
+          <h2 class="section-title">Clario AI &ndash; Help Center</h2>
+          <p class="help-lead">How can we help you today?</p>
+          <p class="section-description">
+            Welcome to Clario AI Help Center! Find answers, explore guides, troubleshoot issues,
+            and learn how to get the most out of your AI-powered meeting assistant.
+          </p>
+
+          <!-- Search Help Articles -->
+          <div class="help-search-wrap">
+            <svg class="help-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.65" y1="16.65" x2="21" y2="21" />
+            </svg>
+            <input
+              type="search"
+              id="helpSearchInput"
+              class="help-search-input"
+              placeholder="Search help articles, guides, troubleshooting, or FAQs..."
+              aria-label="Search Help Articles"
+            />
+            <button type="button" id="helpSearchClear" class="help-search-clear" aria-label="Clear search" hidden>
+              &times;
+            </button>
+          </div>
+          <p class="help-search-meta" id="helpSearchMeta" hidden></p>
+
+          <!-- Quick Utility Bar: Guides, Video Tutorials, What's New, System Status, Contact -->
+          <div class="help-utilities">
+            <button type="button" class="help-util-pill" data-scroll-target="helpGuidesGrid">
+              Step-by-Step Guides
+            </button>
+            <button type="button" class="help-util-pill" data-scroll-target="helpTutorialsBlock">
+              Video Tutorials
+            </button>
+            <button type="button" class="help-util-pill" data-scroll-target="helpWhatsNewBlock">
+              What&apos;s New
+            </button>
+            <button type="button" class="help-util-pill status-pill" id="openStatusModalBtn">
+              <span class="status-dot" aria-hidden="true"></span>
+              System Status: Operational
+            </button>
+            <button type="button" class="help-util-pill" data-scroll-target="helpSupportBlock">
+              Contact Support
+            </button>
+          </div>
+        </div>
+
+        <!-- -------------------------------------------------------
+             HELP CATEGORIES 1 – 6 (Interactive Step-by-Step Guides)
+        -------------------------------------------------------- -->
+        <div class="help-subheading">
+          <h3>Step-by-Step Guides &amp; Documentation</h3>
+          <p>Click any topic below to open its full guide and rate how helpful it was.</p>
+        </div>
+
+        <div class="help-categories-grid" id="helpGuidesGrid">
+          <!-- 1. Getting Started -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">01</span>
+              <h4>Getting Started</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="what-is-clario">What is Clario AI?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="create-account">How to create an account and log in.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="dashboard-overview">Dashboard overview.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="start-using-clario">How to start using Clario AI.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="supported-formats">Supported audio and video formats.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="navigate-website">How to navigate the website.</button></li>
+            </ul>
+          </article>
+
+          <!-- 2. Meeting Recording -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">02</span>
+              <h4>Meeting Recording</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="start-live-recording">How to start a live recording.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="stop-save-recording">How to stop and save a recording.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="upload-file">How to upload an existing audio/video file.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="formats-size-limits">Supported file formats and size limits.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="mic-permissions">How to enable microphone permissions.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="recording-interrupted">What happens if recording is interrupted?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="previous-recordings">How to access previous recordings.</button></li>
+            </ul>
+          </article>
+
+          <!-- 3. AI Meeting Summarization -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">03</span>
+              <h4>AI Meeting Summarization</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="how-ai-summarizes">How does AI generate meeting summaries?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="view-transcript">How to view the complete transcript.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="important-points">How to identify important discussion points.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="extract-decisions">How to extract decisions and conclusions.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="identify-participants">How to identify meeting participants.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="edit-summaries">Can users regenerate or edit summaries?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="unclear-audio">What happens if the audio is unclear?</button></li>
+            </ul>
+          </article>
+
+          <!-- 4. Task Management -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">04</span>
+              <h4>Task Management</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="tasks-auto-generated">How are tasks automatically generated?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="assign-tasks">How to assign tasks to team members.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="set-deadlines">How to set deadlines.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="edit-delete-tasks">How to edit or delete tasks.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="mark-completed">How to mark tasks as completed.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="track-pending-overdue">How to track pending and overdue tasks.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="export-share-tasks">How to export or share action items.</button></li>
+            </ul>
+          </article>
+
+          <!-- 5. Analytics & Productivity -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">05</span>
+              <h4>Analytics &amp; Productivity</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="meeting-efficiency">What does meeting efficiency mean?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="productivity-calculated">How is productivity calculated?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="time-saved">What does time saved represent?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="view-meeting-history">How to view meeting history.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="completed-pending-tasks">How to understand completed and pending tasks.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="productivity-reports">How to interpret productivity reports.</button></li>
+            </ul>
+          </article>
+
+          <!-- 6. Privacy & Security -->
+          <article class="help-category-card" data-help-block>
+            <div class="help-cat-head">
+              <span class="card-index">06</span>
+              <h4>Privacy &amp; Security</h4>
+            </div>
+            <ul class="help-topic-list">
+              <li><button type="button" class="help-topic-btn" data-article="recordings-stored">How are recordings stored?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="who-can-access">Who can access meeting recordings?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="third-party-sharing">Are recordings shared with third parties?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="personal-info-protected">How is personal information protected?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="delete-recordings">How to delete recordings permanently.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="delete-account">How to delete an account.</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="ai-data-processing">How is AI used to process meeting data?</button></li>
+              <li><button type="button" class="help-topic-btn" data-article="data-retention">How long is meeting data retained?</button></li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- -------------------------------------------------------
+             7. TROUBLESHOOTING TABLE
+        -------------------------------------------------------- -->
+        <div class="help-block" id="helpTroubleshootingBlock">
+          <div class="help-subheading">
+            <span class="card-index">07</span>
+            <h3>Troubleshooting</h3>
+            <p>Quick fixes for the most common recording, upload, summary, and dashboard issues.</p>
+          </div>
+
+          <div class="trouble-table-wrap">
+            <table class="trouble-table">
+              <thead>
+                <tr>
+                  <th scope="col">Problem</th>
+                  <th scope="col">Suggested Solution</th>
+                </tr>
+              </thead>
+              <tbody id="troubleshootingTableBody">
+                <tr data-search-row>
+                  <td>Recording not starting</td>
+                  <td>Check microphone permissions.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Audio not uploading</td>
+                  <td>Check file format and size.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Summary not generating</td>
+                  <td>Check processing status.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Incorrect transcript</td>
+                  <td>Check audio quality.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Tasks not appearing</td>
+                  <td>Refresh and check summary processing.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Dashboard not loading</td>
+                  <td>Check internet connection and retry.</td>
+                </tr>
+                <tr data-search-row>
+                  <td>Login issue</td>
+                  <td>Reset password or contact support.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- -------------------------------------------------------
+             FREQUENTLY ASKED QUESTIONS (FAQs 1 – 8)
+        -------------------------------------------------------- -->
+        <div class="help-block" id="helpFaqBlock">
+          <div class="help-subheading">
+            <h3>Frequently Asked Questions (FAQs)</h3>
+            <p>Clear answers to common questions about Clario AI.</p>
+          </div>
+
+          <div class="faq-list" id="faqList">
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>1. What is Clario AI?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Clario AI is an AI-powered platform designed to turn meeting recordings into
+                  summaries, important insights and actionable tasks.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>2. Can I upload previously recorded meetings?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Yes. Users can upload supported audio or video recordings for processing.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>3. Does Clario AI automatically generate tasks?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Clario AI can identify potential action items from meeting conversations and
+                  organize them into tasks.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>4. Can I edit AI-generated summaries?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Users can review and edit summaries if the editing feature is supported.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>5. Can I record meetings live?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Yes, using the Start Live Recording feature, provided microphone access is
+                  available.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>6. What if the AI misunderstands something?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Review the transcript and summary, correct inaccurate information where editing
+                  is available, and verify important decisions.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>7. Can I access my previous meetings?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Previously saved meetings can be accessed through the Meetings section, subject
+                  to your account&apos;s data-retention settings.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item" data-faq-item>
+              <button class="faq-question" type="button" aria-expanded="false">
+                <span>8. Is my meeting data secure?</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer">
+                <p>
+                  Please refer to Clario AI&apos;s Privacy Policy for information about recording
+                  storage, access control and data protection.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- -------------------------------------------------------
+             VIDEO TUTORIALS & WHAT'S NEW (Additional Help Features)
+        -------------------------------------------------------- -->
+        <div class="help-extras-grid">
+          <!-- Video Tutorials -->
+          <div class="help-extra-panel" id="helpTutorialsBlock">
+            <div class="help-cat-head">
+              <span class="card-index">WATCH</span>
+              <h4>Video Tutorials</h4>
+            </div>
+            <p class="panel-subtext">Short walkthrough demonstrations to master every Clario AI workflow.</p>
+            <div class="tutorial-list">
+              <button type="button" class="tutorial-item" data-article="tutorial-live-recording">
+                <span class="tutorial-play" aria-hidden="true">&#9654;</span>
+                <span class="tutorial-info">
+                  <strong>Live Recording &amp; Instant Summary</strong>
+                  <small>2 min walkthrough &bull; Getting Started</small>
+                </span>
+              </button>
+              <button type="button" class="tutorial-item" data-article="tutorial-task-board">
+                <span class="tutorial-play" aria-hidden="true">&#9654;</span>
+                <span class="tutorial-info">
+                  <strong>Managing Auto-Generated Tasks &amp; Deadlines</strong>
+                  <small>3 min walkthrough &bull; Task Management</small>
+                </span>
+              </button>
+              <button type="button" class="tutorial-item" data-article="tutorial-analytics-export">
+                <span class="tutorial-play" aria-hidden="true">&#9654;</span>
+                <span class="tutorial-info">
+                  <strong>Reading Analytics &amp; Exporting Minutes</strong>
+                  <small>2 min walkthrough &bull; Productivity</small>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- What's New -->
+          <div class="help-extra-panel" id="helpWhatsNewBlock">
+            <div class="help-cat-head">
+              <span class="card-index">UPDATES</span>
+              <h4>What&apos;s New</h4>
+            </div>
+            <p class="panel-subtext">Discover recently added features and improvements in Clario AI.</p>
+            <ul class="changelog-list">
+              <li>
+                <span class="release-tag">v2.1</span>
+                <div>
+                  <strong>Timestamped Evidence Trail</strong>
+                  <p>Jump straight to the exact audio second behind every extracted decision and task.</p>
+                </div>
+              </li>
+              <li>
+                <span class="release-tag">v2.0</span>
+                <div>
+                  <strong>Smart Kanban &amp; Overdue Alerts</strong>
+                  <p>Track pending, in-progress, and carry-over action items across meetings.</p>
+                </div>
+              </li>
+              <li>
+                <span class="release-tag">v1.9</span>
+                <div>
+                  <strong>One-Click PDF, Markdown &amp; ICS Export</strong>
+                  <p>Download executive minutes and calendar deadlines directly from any meeting.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- -------------------------------------------------------
+             8. CONTACT SUPPORT
+        -------------------------------------------------------- -->
+        <div class="help-block support-panel" id="helpSupportBlock">
+          <div class="support-grid">
+            <div class="support-info">
+              <span class="card-index">08</span>
+              <h3>Contact Support</h3>
+              <p class="section-description">
+                Need extra help? Reach out directly or choose an option below and our team will
+                respond promptly.
+              </p>
+              <ul class="support-options-list">
+                <li>
+                  <button type="button" class="support-quick-btn" data-support-type="Email Support">
+                    Contact support via email (<span class="mono-text">support@clarioai.app</span>)
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="support-quick-btn" data-support-type="Support Request">
+                    Submit a support request
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="support-quick-btn" data-support-type="Technical Issue">
+                    Report a technical issue
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="support-quick-btn" data-support-type="Security Concern">
+                    Report a security concern
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="support-quick-btn" data-support-type="Feedback & Feature Request">
+                    Share feedback and feature requests
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <form class="support-form" id="supportForm" novalidate>
+              <div class="form-group">
+                <label for="supportCategory">Request Type</label>
+                <select id="supportCategory" name="category">
+                  <option value="Support Request">Submit a support request</option>
+                  <option value="Email Support">Contact support via email</option>
+                  <option value="Technical Issue">Report a technical issue</option>
+                  <option value="Security Concern">Report a security concern</option>
+                  <option value="Feedback & Feature Request">Share feedback and feature requests</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="supportEmail">Your Email</label>
+                <input
+                  type="email"
+                  id="supportEmail"
+                  name="email"
+                  placeholder="you@company.com"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="supportMessage">How can we help?</label>
+                <textarea
+                  id="supportMessage"
+                  name="message"
+                  rows="3"
+                  placeholder="Describe your question, issue, or feature suggestion..."
+                  required
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn-surface support-submit-btn">Send Request</button>
+              <p class="support-feedback" id="supportFeedback" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+
+        <!-- Bottom Tagline & CTA -->
+        <div class="bottom-cta">
+          <p class="help-closing-tagline">
+            Clario AI &ndash; Smarter Meetings. Clearer Insights. Better Productivity.
+          </p>
+          <a href="login.html" class="btn-surface hero-btn">Get Started</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       INTERACTIVE HELP ARTICLE & SYSTEM STATUS MODAL
+  ========================================================= -->
+  <div class="help-modal-backdrop" id="helpModalBackdrop" hidden>
+    <div
+      class="help-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="helpModalTitle"
+    >
+      <div class="help-modal-header">
+        <div>
+          <span class="help-modal-category" id="helpModalCategory">Guide</span>
+          <h3 id="helpModalTitle">Article Title</h3>
+        </div>
+        <button type="button" class="help-modal-close" id="helpModalClose" aria-label="Close guide">
+          &times;
+        </button>
+      </div>
+
+      <div class="help-modal-body" id="helpModalBody"></div>
+
+      <!-- Article Feedback -->
+      <div class="article-feedback-bar" id="articleFeedbackBar">
+        <span class="feedback-label">Was this article helpful?</span>
+        <div class="feedback-actions">
+          <button type="button" class="feedback-btn" data-vote="yes">Yes</button>
+          <button type="button" class="feedback-btn" data-vote="no">No</button>
+        </div>
+        <span class="feedback-thanks" id="articleFeedbackThanks" hidden></span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="footer-brand">Clario AI &mdash; Smarter Meetings. Clearer Insights. Better Productivity.</span>
+      <a href="#home" class="footer-top-link">Back to top &uarr;</a>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/help-center.js"></script>
+</body>
+</html>

@@ -1,0 +1,943 @@
+/* ==========================================================================
+   Clario — Global Monochrome Light Theme Overrides (All Pages: Intro -> Settings)
+   Activated exclusively when <html data-theme="light"> is set from Settings.
+   Dark mode stays 100% untouched.
+   ========================================================================== */
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #f5f5f5;
+  color: #111111;
+}
+
+/* ==========================================================================
+   1. INTRO / LANDING PAGE (index.html)
+   ========================================================================== */
+html[data-theme="light"] .site-header.scrolled {
+  background: rgba(245, 245, 245, 0.88);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .brand-text,
+html[data-theme="light"] .sidebar-brand-text,
+html[data-theme="light"] .auth-brand-text {
+  color: #3a3a3a;
+}
+
+html[data-theme="light"] .pill-nav {
+  background-color: #e2e2e2;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .nav-link {
+  color: #1a1a1a;
+}
+
+html[data-theme="light"] .nav-link:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="light"] .nav-link.active {
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .btn-surface {
+  background-color: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .btn-surface:hover {
+  background-color: #2c2c2c;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15);
+}
+
+html[data-theme="light"] .hero-section {
+  background-color: #f5f5f5;
+}
+
+html[data-theme="light"] .hero-glow-back {
+  background: radial-gradient(
+    circle at 50% 51%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(225, 225, 225, 0.55) 26%,
+    rgba(245, 245, 245, 0) 62%
+  );
+}
+
+html[data-theme="light"] .wave-bar {
+  background-color: rgba(0, 0, 0, 0.09);
+}
+
+html[data-theme="light"] .hero-glow-front {
+  background: radial-gradient(
+    circle at 50% 51%,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0) 48%
+  );
+}
+
+html[data-theme="light"] .hero-title {
+  color: #0e0e0e;
+}
+
+html[data-theme="light"] .hero-subtitle {
+  color: #262626;
+}
+
+html[data-theme="light"] .hero-tagline {
+  color: #525252;
+}
+
+/* Landing Below-the-Fold & Help Center */
+html[data-theme="light"] .content-section,
+html[data-theme="light"] .site-footer {
+  background-color: #f5f5f5;
+  border-top-color: rgba(0, 0, 0, 0.09);
+}
+
+html[data-theme="light"] .section-eyebrow {
+  color: #262626;
+  border-color: rgba(0, 0, 0, 0.18);
+  background: #ffffff;
+}
+
+html[data-theme="light"] .section-title,
+html[data-theme="light"] .help-lead,
+html[data-theme="light"] .help-subheading h3,
+html[data-theme="light"] .info-card h3,
+html[data-theme="light"] .feature-card h3,
+html[data-theme="light"] .help-cat-head h4,
+html[data-theme="light"] .faq-question,
+html[data-theme="light"] .support-info h3,
+html[data-theme="light"] .help-closing-tagline,
+html[data-theme="light"] .changelog-list strong,
+html[data-theme="light"] .tutorial-info strong,
+html[data-theme="light"] .mono-text,
+html[data-theme="light"] .section-description strong,
+html[data-theme="light"] .trouble-table thead th,
+html[data-theme="light"] .trouble-table tbody td:first-child {
+  color: #111111;
+}
+
+html[data-theme="light"] .section-description,
+html[data-theme="light"] .info-card p,
+html[data-theme="light"] .feature-card p,
+html[data-theme="light"] .help-subheading p,
+html[data-theme="light"] .help-topic-btn,
+html[data-theme="light"] .trouble-table tbody td,
+html[data-theme="light"] .faq-answer p,
+html[data-theme="light"] .panel-subtext,
+html[data-theme="light"] .tutorial-info small,
+html[data-theme="light"] .changelog-list p,
+html[data-theme="light"] .footer-inner {
+  color: #525252;
+}
+
+html[data-theme="light"] .info-card,
+html[data-theme="light"] .feature-card,
+html[data-theme="light"] .help-category-card,
+html[data-theme="light"] .trouble-table-wrap,
+html[data-theme="light"] .faq-item,
+html[data-theme="light"] .help-extra-panel,
+html[data-theme="light"] .support-panel,
+html[data-theme="light"] .help-util-pill {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .info-card:hover,
+html[data-theme="light"] .feature-card:hover,
+html[data-theme="light"] .help-category-card:hover,
+html[data-theme="light"] .help-util-pill:hover {
+  background-color: #fafafa;
+  border-color: rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="light"] .help-util-pill {
+  color: #262626;
+}
+
+html[data-theme="light"] .help-search-input,
+html[data-theme="light"] .form-group input,
+html[data-theme="light"] .form-group select,
+html[data-theme="light"] .form-group textarea {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.18);
+  color: #111111;
+}
+
+html[data-theme="light"] .form-group label {
+  color: #2b2b2b;
+}
+
+html[data-theme="light"] .form-group select option {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+html[data-theme="light"] .feature-icon,
+html[data-theme="light"] .help-cat-head .card-index,
+html[data-theme="light"] .release-tag {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.1);
+  color: #141414;
+}
+
+html[data-theme="light"] .help-cat-head,
+html[data-theme="light"] .trouble-table tbody tr {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .help-topic-btn:hover,
+html[data-theme="light"] .support-quick-btn:hover,
+html[data-theme="light"] .tutorial-item:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #000000;
+}
+
+html[data-theme="light"] .support-quick-btn,
+html[data-theme="light"] .tutorial-item {
+  background-color: #f8f8f8;
+  border-color: rgba(0, 0, 0, 0.1);
+  color: #1a1a1a;
+}
+
+html[data-theme="light"] .tutorial-play {
+  background-color: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .bottom-cta {
+  background: radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.05) 0%, #ffffff 75%);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .faq-toggle,
+html[data-theme="light"] .footer-top-link,
+html[data-theme="light"] .help-search-meta {
+  color: #1a1a1a;
+}
+
+html[data-theme="light"] .help-modal {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #111111;
+}
+
+html[data-theme="light"] .help-modal-header h3,
+html[data-theme="light"] .help-modal-body li strong,
+html[data-theme="light"] .status-row {
+  color: #111111;
+}
+
+html[data-theme="light"] .help-modal-body,
+html[data-theme="light"] .feedback-label {
+  color: #444444;
+}
+
+html[data-theme="light"] .help-modal-close,
+html[data-theme="light"] .feedback-btn {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #1a1a1a;
+}
+
+html[data-theme="light"] .feedback-btn.selected,
+html[data-theme="light"] .feedback-btn:hover {
+  background: #141414;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   2. LOGIN & SIGN UP PAGES (login.html, signup.html)
+   ========================================================================== */
+html[data-theme="light"] .auth-page {
+  background:
+    radial-gradient(circle at 2% 4%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 36%),
+    radial-gradient(circle at 97% 95%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 38%),
+    radial-gradient(circle at 50% 42%, #ffffff 0%, #efefef 55%, #e4e4e4 100%);
+}
+
+html[data-theme="light"] .back-home-link {
+  background: rgba(255, 255, 255, 0.85);
+  color: #222222;
+  border-color: rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="light"] .back-home-link:hover {
+  background: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .auth-heading {
+  color: #111111;
+}
+
+html[data-theme="light"] .auth-switch,
+html[data-theme="light"] .auth-switch a {
+  color: #333333;
+}
+
+html[data-theme="light"] .auth-switch a:hover {
+  border-bottom-color: #111111;
+}
+
+html[data-theme="light"] .auth-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f2f2f2 55%, #e8e8e8 100%);
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .field-input {
+  color: #111111;
+  border-bottom-color: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="light"] .field-input::placeholder {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="light"] .field-input:focus {
+  border-bottom-color: #000000;
+}
+
+html[data-theme="light"] .toggle-password-btn {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="light"] .toggle-password-btn:hover {
+  color: #000000;
+}
+
+html[data-theme="light"] .auth-submit-btn {
+  background-color: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .auth-submit-btn:hover {
+  background-color: #2a2a2a;
+}
+
+html[data-theme="light"] .auth-divider::before,
+html[data-theme="light"] .auth-divider::after {
+  background-color: rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme="light"] .auth-divider span {
+  color: #333333;
+}
+
+html[data-theme="light"] .social-pill-btn {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(0, 0, 0, 0.22);
+  color: #141414;
+}
+
+html[data-theme="light"] .social-pill-btn:hover {
+  background: #ffffff;
+  border-color: #000000;
+  color: #000000;
+}
+
+html[data-theme="light"] .social-icon svg[fill="#ffffff"] {
+  fill: #141414;
+}
+
+html[data-theme="light"] .phone-modal {
+  background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 100%);
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #111111;
+}
+
+html[data-theme="light"] .phone-modal-head h2 {
+  color: #111111;
+}
+
+html[data-theme="light"] .phone-modal-head p {
+  color: #555555;
+}
+
+html[data-theme="light"] .phone-modal-close,
+html[data-theme="light"] .phone-secondary-btn {
+  border-color: rgba(0, 0, 0, 0.22);
+  color: #222222;
+}
+
+html[data-theme="light"] .dev-otp-banner {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.35);
+  color: #15803d;
+}
+
+/* ==========================================================================
+   3. SHARED DASHBOARD SHELL (home, meetings, detail, tasks, analytics, settings)
+   ========================================================================== */
+html[data-theme="light"] .app-shell,
+html[data-theme="light"] .main-workspace,
+html[data-theme="light"] .analytics-workspace,
+html[data-theme="light"] .settings-workspace {
+  background-color: #f4f4f4;
+  color: #111111;
+}
+
+html[data-theme="light"] .sidebar {
+  background-color: #ffffff;
+  border-right-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .sidebar-link {
+  color: #333333;
+}
+
+html[data-theme="light"] .sidebar-link:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #000000;
+}
+
+html[data-theme="light"] .sidebar-link.active {
+  background-color: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .nav-dot-icon {
+  background-color: #141414;
+}
+
+html[data-theme="light"] .sidebar-link:nth-child(2) .nav-dot-icon {
+  background-color: #555555;
+}
+
+html[data-theme="light"] .sidebar-link.active .nav-dot-icon {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .sidebar-promo {
+  background-color: #e6e6e6;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme="light"] .ambient-orb-lg,
+html[data-theme="light"] .ambient-orb-sm {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.02) 75%);
+}
+
+html[data-theme="light"] .search-input {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  color: #111111;
+}
+
+/* Home Welcome & Action Cards */
+html[data-theme="light"] .welcome-prefix {
+  color: #4a4a4a;
+}
+
+html[data-theme="light"] .welcome-name {
+  color: #0e0e0e;
+}
+
+html[data-theme="light"] .welcome-subtext,
+html[data-theme="light"] .section-block-head span {
+  color: #5a5a5a;
+}
+
+html[data-theme="light"] .section-block-head h2 {
+  color: #141414;
+}
+
+html[data-theme="light"] .action-card {
+  background: linear-gradient(135deg, #ffffff 0%, #eaeaea 100%);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #111111;
+}
+
+html[data-theme="light"] .action-card:hover {
+  border-color: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.09);
+}
+
+html[data-theme="light"] .action-badge-icon {
+  background-color: #242424;
+}
+
+html[data-theme="light"] .action-text h2 {
+  color: #111111;
+}
+
+html[data-theme="light"] .action-text p {
+  color: #555555;
+}
+
+/* Recent Meetings / All Meetings / Task Group Containers */
+html[data-theme="light"] .recent-panel,
+html[data-theme="light"] .meetings-panel,
+html[data-theme="light"] .meeting-group-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  color: #111111;
+}
+
+html[data-theme="light"] .recent-dot {
+  background-color: #141414;
+}
+
+html[data-theme="light"] .filter-pill-btn,
+html[data-theme="light"] .group-mini-tab {
+  background: #efefef;
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #222222;
+}
+
+html[data-theme="light"] .filter-pill-btn.active,
+html[data-theme="light"] .group-mini-tab.active {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* Overview Cards, Stat Cards, Detail Cards, Analytics Cards */
+html[data-theme="light"] .overview-card,
+html[data-theme="light"] .task-stat-card,
+html[data-theme="light"] .detail-header-card,
+html[data-theme="light"] .detail-card,
+html[data-theme="light"] .an-stat-card,
+html[data-theme="light"] .an-section-card,
+html[data-theme="light"] .date-filter-group {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #111111;
+}
+
+html[data-theme="light"] .overview-card:hover,
+html[data-theme="light"] .task-stat-card:hover {
+  background-color: #fafafa;
+  border-color: rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme="light"] .task-stat-card.is-selected {
+  border-color: #111111;
+  background-color: #f9f9f9;
+}
+
+html[data-theme="light"] .overview-number,
+html[data-theme="light"] .stat-value,
+html[data-theme="light"] .an-stat-value,
+html[data-theme="light"] .an-card-head h2,
+html[data-theme="light"] .analytics-header-title h1,
+html[data-theme="light"] .completion-percent-value,
+html[data-theme="light"] .status-name-wrap,
+html[data-theme="light"] .status-count-num,
+html[data-theme="light"] .chart-bar-val,
+html[data-theme="light"] .detail-title-row h1,
+html[data-theme="light"] .detail-card-head h2,
+html[data-theme="light"] .info-kv strong,
+html[data-theme="light"] .point-item strong,
+html[data-theme="light"] .decision-item strong,
+html[data-theme="light"] .transcript-speaker {
+  color: #111111;
+}
+
+html[data-theme="light"] .overview-label,
+html[data-theme="light"] .stat-label,
+html[data-theme="light"] .stat-sub,
+html[data-theme="light"] .an-stat-label,
+html[data-theme="light"] .an-card-sub,
+html[data-theme="light"] .analytics-header-title p,
+html[data-theme="light"] .completion-meta-row,
+html[data-theme="light"] .chart-y-axis,
+html[data-theme="light"] .chart-day-label,
+html[data-theme="light"] .summary-body-text,
+html[data-theme="light"] .point-item p,
+html[data-theme="light"] .decision-item small,
+html[data-theme="light"] .transcript-line p,
+html[data-theme="light"] .info-kv span {
+  color: #555555;
+}
+
+html[data-theme="light"] .ov-chip,
+html[data-theme="light"] .stat-symbol,
+html[data-theme="light"] .an-stat-icon.is-purple,
+html[data-theme="light"] .an-stat-icon.is-blue {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #141414;
+}
+
+html[data-theme="light"] .ov-chip.is-urgent {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.09);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+html[data-theme="light"] .ov-chip.is-done {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.09);
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+/* Analytics Monochrome Light Elements */
+html[data-theme="light"] .date-filter-btn {
+  color: #555555;
+}
+
+html[data-theme="light"] .date-filter-btn.active {
+  background: #141414;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .download-report-btn {
+  background: #141414;
+  color: #ffffff;
+  border-color: #141414;
+}
+
+html[data-theme="light"] .download-report-btn:hover {
+  background: #2f2f2f;
+}
+
+html[data-theme="light"] .progress-track,
+html[data-theme="light"] .status-mini-track {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .progress-fill {
+  background: linear-gradient(90deg, #525252 0%, #111111 100%);
+}
+
+html[data-theme="light"] .chart-bars-plot {
+  border-bottom-color: rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="light"] .chart-bars-plot::before {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .chart-bar {
+  background: linear-gradient(180deg, #1a1a1a 0%, #7a7a7a 100%);
+}
+
+html[data-theme="light"] .status-row-item {
+  background: #f8f8f8;
+  border-color: rgba(0, 0, 0, 0.09);
+}
+
+html[data-theme="light"] .status-indicator-dot.is-completed,
+html[data-theme="light"] .status-mini-fill.is-completed {
+  background: #111111;
+}
+
+html[data-theme="light"] .status-indicator-dot.is-progress,
+html[data-theme="light"] .status-mini-fill.is-progress {
+  background: #666666;
+}
+
+html[data-theme="light"] .status-indicator-dot.is-pending,
+html[data-theme="light"] .status-mini-fill.is-pending {
+  background: #b0b0b0;
+}
+
+/* Tasks Page Light Controls */
+html[data-theme="light"] .reminder-bell-btn,
+html[data-theme="light"] .dark-filter-pill {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.18);
+  color: #1a1a1a;
+}
+
+html[data-theme="light"] .dark-filter-pill.active {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+html[data-theme="light"] .deadline-legend {
+  color: #555555;
+}
+
+/* Meeting Detail Audio Player & Cards */
+html[data-theme="light"] .audio-player-card {
+  background: linear-gradient(135deg, #ffffff 0%, #ececec 100%);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme="light"] .audio-play-btn {
+  background: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .audio-range {
+  accent-color: #111111;
+}
+
+html[data-theme="light"] .point-item,
+html[data-theme="light"] .decision-item,
+html[data-theme="light"] .transcript-line,
+html[data-theme="light"] .breakdown-item {
+  background: #f7f7f7;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .breakdown-item strong {
+  color: #111111;
+}
+
+html[data-theme="light"] .breakdown-item small {
+  color: #555555;
+}
+
+html[data-theme="light"] .time-jump-btn {
+  background: #141414;
+  color: #ffffff;
+  border-color: #141414;
+}
+
+html[data-theme="light"] .transcript-search-input,
+html[data-theme="light"] .add-task-inline input,
+html[data-theme="light"] .add-task-inline select,
+html[data-theme="light"] .summary-edit-area,
+html[data-theme="light"] .doc-preview-textarea {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #111111;
+}
+
+/* Shared Buttons, Modals, Floating Recorder & Popups in Light Mode */
+html[data-theme="light"] .btn-primary-white {
+  background: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .btn-primary-white:hover {
+  background: #2b2b2b;
+}
+
+html[data-theme="light"] .btn-secondary-dark {
+  background: #efefef;
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #111111;
+}
+
+html[data-theme="light"] .btn-secondary-dark:hover {
+  background: #e2e2e2;
+}
+
+html[data-theme="light"] .modal-backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="light"] .modal-dialog,
+html[data-theme="light"] .meeting-alert-popup {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #111111;
+}
+
+html[data-theme="light"] .modal-header,
+html[data-theme="light"] .detail-card-head,
+html[data-theme="light"] .detail-info-grid {
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .modal-header h3,
+html[data-theme="light"] .meeting-alert-popup h4,
+html[data-theme="light"] .dropzone h4,
+html[data-theme="light"] .selected-file-top strong,
+html[data-theme="light"] .preview-prompt-banner strong {
+  color: #111111;
+}
+
+html[data-theme="light"] .modal-header p,
+html[data-theme="light"] .meeting-alert-popup p,
+html[data-theme="light"] .dropzone p,
+html[data-theme="light"] .schedule-field label,
+html[data-theme="light"] .title-input-row label,
+html[data-theme="light"] .preview-prompt-banner span {
+  color: #555555;
+}
+
+html[data-theme="light"] .modal-close-btn {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #222222;
+}
+
+html[data-theme="light"] .format-chip {
+  background: #f0f0f0;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #222222;
+}
+
+html[data-theme="light"] .dropzone {
+  border-color: rgba(0, 0, 0, 0.26);
+  background: #fafafa;
+}
+
+html[data-theme="light"] .dropzone-icon {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .dropzone-icon svg {
+  color: #111111;
+}
+
+html[data-theme="light"] .selected-file-card,
+html[data-theme="light"] .preview-prompt-banner {
+  background: #f6f6f6;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .schedule-field input,
+html[data-theme="light"] .schedule-field select,
+html[data-theme="light"] .schedule-field textarea,
+html[data-theme="light"] .title-input-row input {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #111111;
+}
+
+html[data-theme="light"] .floating-recorder {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 0, 0, 0.18);
+  color: #111111;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="light"] .rec-mode-switch,
+html[data-theme="light"] .rec-timer-pill {
+  background: rgba(0, 0, 0, 0.08);
+  color: #111111;
+}
+
+html[data-theme="light"] .rec-mode-btn {
+  color: #555555;
+}
+
+html[data-theme="light"] .rec-mode-btn.active {
+  background: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .rec-source-select,
+html[data-theme="light"] .rec-ctrl-btn {
+  background: #f2f2f2;
+  border-color: rgba(0, 0, 0, 0.18);
+  color: #111111;
+}
+
+html[data-theme="light"] .rec-ctrl-btn.btn-start {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+html[data-theme="light"] .rec-ctrl-btn.btn-stop {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+html[data-theme="light"] .rec-close-btn,
+html[data-theme="light"] .recorder-status-line {
+  color: #444444;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="light"] .toast-banner {
+  background: #141414;
+  color: #ffffff;
+}
+
+/* Live Captions & Transcript Notes Box in Light Mode */
+html[data-theme="light"] .recorder-caption-strip {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #222222;
+}
+html[data-theme="light"] .recorder-caption-strip strong {
+  color: #000000;
+}
+html[data-theme="light"] .transcript-notes-head label {
+  color: #1c1c1c;
+}
+html[data-theme="light"] .transcript-notes-hint {
+  color: #555555;
+}
+html[data-theme="light"] .transcript-notes-textarea {
+  background: #ffffff;
+  color: #111111;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+html[data-theme="light"] .btn-mini-pill {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #111111;
+}
+
+/* Meeting Details Upgraded Controls in Light Mode */
+html[data-theme="light"] .btn-rename-mini {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.22);
+  color: #111111;
+}
+html[data-theme="light"] .title-edit-input,
+html[data-theme="light"] .decision-manual-form input,
+html[data-theme="light"] .direct-transcript-box {
+  background: #ffffff;
+  color: #111111;
+  border-color: rgba(0, 0, 0, 0.22);
+}
+html[data-theme="light"] .summary-point-card,
+html[data-theme="light"] .decision-manual-form,
+html[data-theme="light"] .ai-suggestion-row,
+html[data-theme="light"] .export-format-bar {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #1a1a1a;
+}
+html[data-theme="light"] .summary-point-card:hover {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: rgba(0, 0, 0, 0.35);
+}
+html[data-theme="light"] .summary-point-body,
+html[data-theme="light"] .bullet-points-list li,
+html[data-theme="light"] .ai-suggestion-row p {
+  color: #222222;
+}
+html[data-theme="light"] .bullet-points-list li strong,
+html[data-theme="light"] .export-format-bar strong {
+  color: #000000;
+}
+html[data-theme="light"] .listen-jump-chip {
+  background: #111111;
+  color: #ffffff;
+}
+html[data-theme="light"] .bullet-time-link,
+html[data-theme="light"] .decision-mini-btn {
+  border-color: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.05);
+  color: #111111;
+}
+html[data-theme="light"] .transcript-view-switch {
+  background: rgba(0, 0, 0, 0.08);
+}
+html[data-theme="light"] .transcript-view-btn {
+  color: #444444;
+}
+html[data-theme="light"] .transcript-view-btn.active {
+  background: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .sug-assignee-input {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border-color: rgba(0, 0, 0, 0.24) !important;
+}
+
+html[data-theme="light"] .btn-delete-meeting {
+  border-color: rgba(220, 38, 38, 0.45) !important;
+  color: #b91c1c !important;
+}
+html[data-theme="light"] .btn-delete-meeting:hover {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}

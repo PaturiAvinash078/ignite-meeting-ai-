@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clario — Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/analytics.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- EXISTING CLARIO SIDEBAR -->
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-top">
+        <a href="home.html" class="sidebar-brand" aria-label="Clario Home">
+          <svg class="sidebar-brand-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="anCGrad" x1="10" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f2f2f2" />
+                <stop offset="48%" stop-color="#a8a8a8" />
+                <stop offset="100%" stop-color="#4e4e4e" />
+              </linearGradient>
+            </defs>
+            <path d="M50.5 18.2C46.3 11.4 39.2 7 31 7C17.7 7 7 17.7 7 31C7 44.3 17.7 55 31 55C39.3 55 46.5 50.5 50.7 43.6" stroke="url(#anCGrad)" stroke-width="9.5" stroke-linecap="round" />
+            <rect x="24.5" y="19.5" width="10" height="16.5" rx="5" fill="#f5f5f5" />
+            <path d="M20.5 31.5C20.5 36.7 24.5 40.7 29.5 40.7C34.5 40.7 38.5 36.7 38.5 31.5" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="29.5" y1="40.7" x2="29.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="24.5" y1="45.2" x2="34.5" y2="45.2" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="41.5" y1="26.5" x2="49.5" y2="26.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="31.5" x2="53.5" y2="31.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="41.5" y1="36.5" x2="49.5" y2="36.5" stroke="#e6e6e6" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="sidebar-brand-text">Lario</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="home.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Home</span>
+          </a>
+          <a href="meetings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Meetings</span>
+          </a>
+          <a href="tasks.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Tasks</span>
+          </a>
+          <a href="analytics.html" class="sidebar-link active">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Analytics</span>
+          </a>
+          <a href="settings.html" class="sidebar-link">
+            <span class="nav-dot-icon" aria-hidden="true"></span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-promo">
+        <div class="promo-dot" aria-hidden="true"></div>
+        <strong>Smarter Meetings.</strong>
+        <span>Greater Productivity.</span>
+      </div>
+    </aside>
+
+    <!-- ANALYTICS MAIN WORKSPACE -->
+    <main class="main-workspace analytics-workspace">
+      <!-- 1. PAGE HEADER -->
+      <header class="analytics-header">
+        <div class="analytics-header-title">
+          <h1>Analytics</h1>
+          <p>Meeting and task performance overview.</p>
+        </div>
+
+        <div class="analytics-controls">
+          <div class="date-filter-group" role="tablist" aria-label="Date range filter">
+            <button type="button" class="date-filter-btn active" data-range="week">This Week</button>
+            <button type="button" class="date-filter-btn" data-range="month">This Month</button>
+            <button type="button" class="date-filter-btn" data-range="year">This Year</button>
+          </div>
+
+          <button type="button" class="download-report-btn" id="downloadPdfBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Report</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. FOUR STATISTICS CARDS -->
+      <section class="analytics-stats-grid" aria-label="Key Statistics">
+        <!-- Card 1: Total Meetings -->
+        <article class="an-stat-card">
+          <div class="an-stat-top">
+            <span class="an-stat-label">Total Meetings</span>
+            <span class="an-stat-icon is-purple" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="17" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+          </div>
+          <span class="an-stat-value" id="valTotalMeetings">0</span>
+        </article>
+
+        <!-- Card 2: Meeting Hours -->
+        <article class="an-stat-card">
+          <div class="an-stat-top">
+            <span class="an-stat-label">Meeting Hours</span>
+            <span class="an-stat-icon is-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15.5 14" />
+              </svg>
+            </span>
+          </div>
+          <span class="an-stat-value" id="valMeetingHours">0 hrs</span>
+        </article>
+
+        <!-- Card 3: Tasks Extracted -->
+        <article class="an-stat-card">
+          <div class="an-stat-top">
+            <span class="an-stat-label">Tasks Extracted</span>
+            <span class="an-stat-icon is-purple" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12l2 2 4-4" />
+                <line x1="9" y1="17" x2="15" y2="17" />
+              </svg>
+            </span>
+          </div>
+          <span class="an-stat-value" id="valTasksExtracted">0</span>
+        </article>
+
+        <!-- Card 4: Tasks Completed -->
+        <article class="an-stat-card">
+          <div class="an-stat-top">
+            <span class="an-stat-label">Tasks Completed</span>
+            <span class="an-stat-icon is-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
+          </div>
+          <span class="an-stat-value" id="valTasksCompleted">0</span>
+        </article>
+      </section>
+
+      <!-- 3. TASK COMPLETION SECTION -->
+      <section class="an-section-card" aria-label="Task Completion">
+        <div class="an-card-head">
+          <div>
+            <h2>Task Completion</h2>
+            <span class="an-card-sub">Overall task completion rate for the selected period</span>
+          </div>
+          <span class="completion-percent-value" id="completionRateText">0%</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" id="completionProgressBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill" id="completionProgressFill" style="width: 0%;"></div>
+        </div>
+
+        <div class="completion-meta-row">
+          <span id="completionSummaryNote">0 of 0 extracted tasks completed</span>
+          <span id="completionRangeLabel">This Week</span>
+        </div>
+      </section>
+
+      <!-- 4 & 5. MEETING ACTIVITY CHART + TASK STATUS SECTION -->
+      <div class="analytics-bottom-grid">
+        <!-- Meeting Activity Chart -->
+        <section class="an-section-card" aria-label="Meeting Activity">
+          <div class="an-card-head">
+            <div>
+              <h2>Meeting Activity</h2>
+              <span class="an-card-sub" id="activitySubtitle">Meetings conducted across the week</span>
+            </div>
+          </div>
+
+          <div class="bar-chart-area">
+            <div class="chart-y-axis" id="chartYAxis" aria-hidden="true">
+              <span>100</span>
+              <span>75</span>
+              <span>50</span>
+              <span>25</span>
+              <span>0</span>
+            </div>
+            <div class="chart-bars-plot" id="meetingActivityBars">
+              <!-- Populated dynamically by js/analytics.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Task Status Section -->
+        <section class="an-section-card" aria-label="Task Status">
+          <div class="an-card-head">
+            <div>
+              <h2>Task Status</h2>
+              <span class="an-card-sub">Current task breakdown by category</span>
+            </div>
+          </div>
+
+          <div class="task-status-list">
+            <div class="status-row-item">
+              <div class="status-row-top">
+                <span class="status-name-wrap">
+                  <span class="status-indicator-dot is-completed" aria-hidden="true"></span>
+                  <span>Completed</span>
+                </span>
+                <span class="status-count-num" id="statusCompletedCount">0</span>
+              </div>
+              <div class="status-mini-track">
+                <div class="status-mini-fill is-completed" id="statusCompletedBar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="status-row-item">
+              <div class="status-row-top">
+                <span class="status-name-wrap">
+                  <span class="status-indicator-dot is-progress" aria-hidden="true"></span>
+                  <span>In Progress</span>
+                </span>
+                <span class="status-count-num" id="statusInProgressCount">0</span>
+              </div>
+              <div class="status-mini-track">
+                <div class="status-mini-fill is-progress" id="statusInProgressBar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="status-row-item">
+              <div class="status-row-top">
+                <span class="status-name-wrap">
+                  <span class="status-indicator-dot is-pending" aria-hidden="true"></span>
+                  <span>Pending</span>
+                </span>
+                <span class="status-count-num" id="statusPendingCount">0</span>
+              </div>
+              <div class="status-mini-track">
+                <div class="status-mini-fill is-pending" id="statusPendingBar" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
+
+  <!-- Lightweight jsPDF for direct PDF report export (graceful print fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/analytics.js"></script>
+</body>
+</html>

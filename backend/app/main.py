@@ -14,7 +14,9 @@ from app.core.logging import configure_logging, get_logger
 configure_logging(debug=settings.DEBUG)
 logger = get_logger(__name__)
 
-FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+_ROOT_FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+_BUNDLED_FRONTEND = Path(__file__).resolve().parents[1] / "static_frontend"
+FRONTEND_DIR = _ROOT_FRONTEND if _ROOT_FRONTEND.exists() else _BUNDLED_FRONTEND
 
 
 @asynccontextmanager
