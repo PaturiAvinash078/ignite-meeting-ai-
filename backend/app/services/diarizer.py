@@ -1,10 +1,10 @@
 from typing import Any
 
-import numpy as np  # type: ignore[import-not-found]
-
 
 def preprocess_noisy_audio(audio_16k: Any) -> Any:
     """Clean background hum/disturbances and normalize loudness for clearer multilingual ASR."""
+    import numpy as np  # type: ignore[import-not-found]
+
     x = np.asarray(audio_16k, dtype=np.float32)
     if x.size == 0:
         return x
@@ -49,6 +49,8 @@ def preprocess_noisy_audio(audio_16k: Any) -> Any:
 
 def _extract_voice_signature(chunk: Any, sr: int = 16000) -> Any | None:
     """Extract a compact vocal timbre + pitch feature vector for speaker clustering."""
+    import numpy as np  # type: ignore[import-not-found]
+
     if chunk.size < int(sr * 0.35):
         return None
 
@@ -144,6 +146,8 @@ def assign_speakers_by_voice(
     distance_threshold: float = 0.24,
 ) -> list[dict[str, Any]]:
     """Cluster speech segments acoustically into Speaker 1, Speaker 2, ... in chronological order."""
+    import numpy as np  # type: ignore[import-not-found]
+
     if len(segments) <= 1:
         for seg in segments:
             seg["speaker"] = "Speaker 1"

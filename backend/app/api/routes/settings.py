@@ -1,4 +1,6 @@
+import base64
 import json
+import os
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -10,7 +12,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_optional_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.storage import get_upload_dir, resolve_stored_file
+from app.core.storage import (
+    get_upload_dir,
+    is_supabase_storage_configured,
+    resolve_stored_file,
+    upload_to_supabase_storage,
+)
 from app.models.meeting import SupportTicket, UserSettings
 from app.models.user import User
 from app.schemas.meeting import SettingsUpdateRequest, SupportTicketRequest
@@ -137,11 +144,26 @@ async def upload_profile_avatar(
             detail="Profile image must be smaller than 5 MB.",
         )
 
-    avatar_dir = _get_avatar_dir()
     stored_name = f"avatar_{uuid4().hex}{ext}"
-    (avatar_dir / stored_name).write_bytes(content)
+    avatar_url = ""
+    if is_supabase_storage_configured():
+        public_url = await upload_to_supabase_storage(
+            f"avatars/{stored_name}",
+            content,
+            content_type=file.content_type,
+        )
+        if public_url:
+            avatar_url = public_url
 
-    avatar_url = f"{settings.API_V1_PREFIX}/settings/avatar/{stored_name}"
+    if not avatar_url:
+        if os.environ.get("VERCEL") and len(content) <= 750 * 1024:
+            # Persist avatar directly in Supabase Postgres when Vercel serverless has no Storage bucket configured
+            mime = file.content_type or f"image/{ext.lstrip('.')}"
+            avatar_url = f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}"
+        else:
+            avatar_dir = _get_avatar_dir()
+            (avatar_dir / stored_name).write_bytes(content)
+            avatar_url = f"{settings.API_V1_PREFIX}/settings/avatar/{stored_name}"
 
     key = current_user.id if current_user else "default"
     row = db.query(UserSettings).filter(UserSettings.user_id == key).first()

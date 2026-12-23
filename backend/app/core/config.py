@@ -1,4 +1,5 @@
 from functools import lru_cache
+import os
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -7,6 +8,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.core.storage import get_default_database_url
 
 DEFAULT_DEV_SECRET = "dev-only-change-this-secret-in-production"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+VERCEL_ORIGIN = (
+    f"https://{os.environ['VERCEL_URL'].strip()}"
+    if os.environ.get("VERCEL_URL")
+    else ""
+)
 
 
 class Settings(BaseSettings):
@@ -33,7 +40,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_COOKIE_NAME: str = "ignite_access_token"
     OAUTH_STATE_COOKIE_NAME: str = "ignite_oauth_state"
     OAUTH_STATE_EXPIRE_SECONDS: int = 600
-    COOKIE_SECURE: bool = False
+    COOKIE_SECURE: bool = IS_VERCEL
     COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
     # Auth behavior
@@ -74,6 +81,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
 
+    # Supabase External Storage (Optional — persists audio/avatars globally on Vercel)
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "clario-media"
+
     # Primary Speech-to-Text & AI Summarization: STT.ai API (Whisper Large V3 Turbo)
     STT_API_KEY: str = ""
     STT_API_BASE_URL: str = "https://api.stt.ai"
@@ -97,6 +109,17 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
+        # Automatically align frontend URLs with Vercel deployment domain when deployed on Vercel
+        if VERCEL_ORIGIN:
+            if self.FRONTEND_URL.startswith("http://127.0.0.1") or self.FRONTEND_URL.startswith("http://localhost"):
+                self.FRONTEND_URL = VERCEL_ORIGIN
+            if self.FRONTEND_LOGIN_URL.startswith("http://127.0.0.1") or self.FRONTEND_LOGIN_URL.startswith("http://localhost"):
+                self.FRONTEND_LOGIN_URL = f"{VERCEL_ORIGIN}/login.html"
+            if self.FRONTEND_SUCCESS_REDIRECT.startswith("http://127.0.0.1") or self.FRONTEND_SUCCESS_REDIRECT.startswith("http://localhost"):
+                self.FRONTEND_SUCCESS_REDIRECT = f"{VERCEL_ORIGIN}/home.html"
+            if VERCEL_ORIGIN not in self.CORS_ORIGINS:
+                self.CORS_ORIGINS.append(VERCEL_ORIGIN)
+
         if self.ENVIRONMENT == "production":
             if not self.JWT_SECRET_KEY or self.JWT_SECRET_KEY == DEFAULT_DEV_SECRET:
                 raise ValueError(

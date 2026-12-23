@@ -6,13 +6,20 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.storage import get_upload_dir, resolve_stored_file
+from app.core.storage import (
+    delete_from_supabase_storage,
+    get_supabase_public_url,
+    get_upload_dir,
+    is_supabase_storage_configured,
+    resolve_stored_file,
+    upload_to_supabase_storage,
+)
 from app.models.meeting import Meeting, UserSettings
 from app.models.task import Task
 from app.models.user import User
@@ -454,6 +461,12 @@ async def preview_summarize_meeting(
             detail="Uploaded audio file is empty. Please select a valid MP3, WAV, or M4A recording.",
         )
     dest_path.write_bytes(content)
+    if is_supabase_storage_configured():
+        await upload_to_supabase_storage(
+            f"meetings/{stored_name}",
+            content,
+            content_type=file.content_type,
+        )
 
     ext = Path(original_name).suffix.lstrip(".").upper() or "WEBM"
     clean_title = (
@@ -537,7 +550,14 @@ async def upload_pending_meeting(
     original_name = file.filename or "recording.webm"
     safe_base = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name)
     stored_name = f"{uuid4().hex}_{safe_base}"
-    (upload_dir / stored_name).write_bytes(await file.read())
+    raw_bytes = await file.read()
+    (upload_dir / stored_name).write_bytes(raw_bytes)
+    if is_supabase_storage_configured():
+        await upload_to_supabase_storage(
+            f"meetings/{stored_name}",
+            raw_bytes,
+            content_type=file.content_type,
+        )
 
     ext = Path(original_name).suffix.lstrip(".").upper() or "FILE"
     clean_title = (
@@ -806,22 +826,27 @@ async def translate_meeting_to_english(
     return serialize_meeting(mtg)
 
 
-@router.get("/{meeting_id}/audio")
+@router.get("/{meeting_id}/audio", response_model=None)
 def stream_meeting_audio(
     meeting_id: str,
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> FileResponse | RedirectResponse:
     mtg = db.get(Meeting, meeting_id)
     if not mtg or not mtg.audio_filename:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
     file_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
-    if not file_path or not file_path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored media file missing")
-    return FileResponse(path=str(file_path), filename=mtg.audio_filename)
+    if file_path and file_path.exists():
+        return FileResponse(path=str(file_path), filename=mtg.audio_filename)
+    if is_supabase_storage_configured():
+        return RedirectResponse(
+            url=get_supabase_public_url(f"meetings/{Path(mtg.audio_filename).name}"),
+            status_code=status.HTTP_302_FOUND,
+        )
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored media file missing")
 
 
 @router.delete("/{meeting_id}")
-def delete_meeting(
+async def delete_meeting(
     meeting_id: str,
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
@@ -837,6 +862,8 @@ def delete_meeting(
                 file_path.unlink()
             except OSError:
                 pass
+        if is_supabase_storage_configured():
+            await delete_from_supabase_storage(f"meetings/{Path(mtg.audio_filename).name}")
 
     db.delete(mtg)
     db.commit()
