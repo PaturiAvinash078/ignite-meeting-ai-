@@ -9,11 +9,22 @@ from app.core.storage import get_default_database_url
 
 DEFAULT_DEV_SECRET = "dev-only-change-this-secret-in-production"
 IS_VERCEL = bool(os.environ.get("VERCEL"))
-VERCEL_ORIGIN = (
-    f"https://{os.environ['VERCEL_URL'].strip()}"
-    if os.environ.get("VERCEL_URL")
-    else ""
-)
+_VERCEL_HOST = (
+    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+    or os.environ.get("VERCEL_URL")
+    or ""
+).strip().removeprefix("https://").removeprefix("http://").rstrip("/")
+VERCEL_ORIGIN = f"https://{_VERCEL_HOST}" if _VERCEL_HOST else ""
+
+
+def _is_localhost_url(url: str) -> bool:
+    lower = (url or "").strip().lower()
+    return (
+        lower.startswith("http://127.0.0.1")
+        or lower.startswith("http://localhost")
+        or lower.startswith("https://127.0.0.1")
+        or lower.startswith("https://localhost")
+    )
 
 
 class Settings(BaseSettings):
@@ -33,9 +44,11 @@ class Settings(BaseSettings):
     # Database (uses DATABASE_URL, or Vercel Supabase POSTGRES_URL, or local database/ignite_meeting_ai.db)
     DATABASE_URL: str = Field(
         default_factory=lambda: (
-            os.environ.get("POSTGRES_URL")
+            os.environ.get("DATABASE_URL")
+            or os.environ.get("POSTGRES_URL")
             or os.environ.get("POSTGRES_PRISMA_URL")
             or os.environ.get("POSTGRES_URL_NON_POOLING")
+            or os.environ.get("SUPABASE_POSTGRES_URL")
             or get_default_database_url()
         )
     )
@@ -100,12 +113,15 @@ class Settings(BaseSettings):
     STT_API_BASE_URL: str = "https://api.stt.ai"
     STT_MODEL: str = "large-v3-turbo"
 
-    # Optional Fallback AI Engines (Local offline multilingual faster-whisper + Gemini & Groq Whisper)
+    # Optional Fallback AI Engines (Cloud: Gemini, Groq Whisper, OpenAI Whisper; Local dev: faster-whisper)
     WHISPER_MODEL: str = "small"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
     GROQ_API_KEY: str = ""
     GROQ_WHISPER_MODEL: str = "whisper-large-v3-turbo"
+    GROQ_LLM_MODEL: str = "llama-3.3-70b-versatile"
+    OPENAI_API_KEY: str = ""
+    OPENAI_WHISPER_MODEL: str = "whisper-1"
     UPLOAD_DIR: str = "uploads"
 
     @property
@@ -118,16 +134,24 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
-        # Automatically align frontend URLs with Vercel deployment domain when deployed on Vercel
-        if VERCEL_ORIGIN:
-            if self.FRONTEND_URL.startswith("http://127.0.0.1") or self.FRONTEND_URL.startswith("http://localhost"):
-                self.FRONTEND_URL = VERCEL_ORIGIN
-            if self.FRONTEND_LOGIN_URL.startswith("http://127.0.0.1") or self.FRONTEND_LOGIN_URL.startswith("http://localhost"):
-                self.FRONTEND_LOGIN_URL = f"{VERCEL_ORIGIN}/login.html"
-            if self.FRONTEND_SUCCESS_REDIRECT.startswith("http://127.0.0.1") or self.FRONTEND_SUCCESS_REDIRECT.startswith("http://localhost"):
-                self.FRONTEND_SUCCESS_REDIRECT = f"{VERCEL_ORIGIN}/home.html"
-            if VERCEL_ORIGIN not in self.CORS_ORIGINS:
-                self.CORS_ORIGINS.append(VERCEL_ORIGIN)
+        # Automatically align frontend & OAuth URLs with Vercel / public deployment domain
+        public_origin = VERCEL_ORIGIN
+        if not public_origin and self.FRONTEND_URL and not _is_localhost_url(self.FRONTEND_URL):
+            public_origin = self.FRONTEND_URL.rstrip("/")
+
+        if public_origin:
+            if _is_localhost_url(self.FRONTEND_URL):
+                self.FRONTEND_URL = public_origin
+            if _is_localhost_url(self.FRONTEND_LOGIN_URL):
+                self.FRONTEND_LOGIN_URL = f"{public_origin}/login.html"
+            if _is_localhost_url(self.FRONTEND_SUCCESS_REDIRECT):
+                self.FRONTEND_SUCCESS_REDIRECT = f"{public_origin}/home.html"
+            if _is_localhost_url(self.GOOGLE_REDIRECT_URI):
+                self.GOOGLE_REDIRECT_URI = f"{public_origin}{self.API_V1_PREFIX}/auth/oauth/google/callback"
+            if _is_localhost_url(self.GITHUB_REDIRECT_URI):
+                self.GITHUB_REDIRECT_URI = f"{public_origin}{self.API_V1_PREFIX}/auth/oauth/github/callback"
+            if public_origin not in self.CORS_ORIGINS:
+                self.CORS_ORIGINS.append(public_origin)
 
         if self.ENVIRONMENT == "production":
             if not self.JWT_SECRET_KEY or self.JWT_SECRET_KEY == DEFAULT_DEV_SECRET:

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
@@ -57,8 +58,11 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
-    # Serve the complete HTML/CSS/JS frontend directly on http://127.0.0.1:8000
-    # Eliminates Live Server auto-reload glitches during DB writes & file uploads.
+    @app.get("/dashboard.html", include_in_schema=False)
+    def redirect_legacy_dashboard() -> RedirectResponse:
+        return RedirectResponse(url="/home.html", status_code=302)
+
+    # Serve the complete HTML/CSS/JS frontend directly from FastAPI
     if FRONTEND_DIR.exists():
         app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 

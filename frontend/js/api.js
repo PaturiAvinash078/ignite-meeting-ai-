@@ -8,10 +8,10 @@
   const USER_KEY = "clario_user";
   const SETTINGS_KEY = "clario_settings_v1";
 
-  // Same-origin on FastAPI (:8000) or any deployed public HTTPS host; fallback to :8000 only on Live Server / file://
+  // Internet-hosting-first: always same-origin on HTTP/HTTPS; localhost fallback only on file:// or local Live Server
   const isDevLiveServer =
     window.location.protocol === "file:" ||
-    ["5500", "5501", "3000", "8080"].includes(window.location.port);
+    ["5500", "5501"].includes(window.location.port);
   const host =
     window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
   const API_BASE =
@@ -127,7 +127,7 @@
       });
     } catch {
       const netErr = new Error(
-        `Cannot reach backend server at ${API_BASE}. Make sure FastAPI is running on port 8000.`
+        `Unable to reach the Clario AI server (${API_BASE}). Please check your internet connection and try again.`
       );
       netErr.isNetworkError = true;
       throw netErr;
@@ -162,6 +162,23 @@
     }
   };
 
+  // Enforce authentication on protected workspace pages; redirect cleanly to login.html when unauthenticated
+  const requireAuth = async () => {
+    try {
+      const user = await apiFetch("/auth/me", { method: "GET" });
+      return syncUserToStorage(user);
+    } catch (err) {
+      if (err && (err.status === 401 || err.status === 403)) {
+        clearSession();
+        const page = window.location.pathname.split("/").pop() || "home.html";
+        const nextTarget = `${page}${window.location.search || ""}`;
+        window.location.replace(`login.html?next=${encodeURIComponent(nextTarget)}`);
+        return null;
+      }
+      return getStoredUser();
+    }
+  };
+
   const logoutUser = async () => {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
@@ -181,6 +198,7 @@
     clearSession,
     apiFetch,
     syncCurrentUser,
+    requireAuth,
     logoutUser,
   };
 })(window);

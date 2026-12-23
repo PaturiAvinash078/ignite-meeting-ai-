@@ -1,18 +1,21 @@
 import base64
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.storage import (
+    delete_from_supabase_storage,
     get_upload_dir,
     is_supabase_storage_configured,
     resolve_stored_file,
@@ -25,6 +28,7 @@ from app.schemas.meeting import SettingsUpdateRequest, SupportTicketRequest
 router = APIRouter(tags=["settings & support"])
 
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
 
 def _get_avatar_dir() -> Path:
@@ -77,12 +81,24 @@ def get_settings_endpoint(
     elif prefs.get("avatarUrl"):
         avatar_url = str(prefs.get("avatarUrl"))
 
-    # Keep avatarUrl out of preferences payload so PUT /settings never resurrects a removed avatar
-    clean_prefs = {k: v for k, v in prefs.items() if k != "avatarUrl"}
+    # Keep internal keys out of preferences payload so PUT /settings never resurrects a removed avatar
+    clean_prefs = {
+        k: v
+        for k, v in prefs.items()
+        if k not in {"avatarUrl", "_guestFullName", "_guestEmail"}
+    }
 
     profile = {
-        "fullName": (current_user.full_name if current_user and current_user.full_name else "Abhinash"),
-        "email": (current_user.email if current_user and current_user.email else "abhinash@clarioai.app"),
+        "fullName": (
+            current_user.full_name
+            if current_user and current_user.full_name
+            else str(prefs.get("_guestFullName") or "Workspace User")
+        ),
+        "email": (
+            current_user.email
+            if current_user and current_user.email
+            else str(prefs.get("_guestEmail") or "")
+        ),
         "avatarDataUrl": avatar_url,
     }
 
@@ -109,16 +125,42 @@ def update_settings_endpoint(
         db.add(row)
 
     existing_prefs = _safe_loads(row.preferences_json, DEFAULT_PREFERENCES)
-    incoming_prefs = {k: v for k, v in payload.preferences.items() if k != "avatarUrl"}
+    incoming_prefs = {
+        k: v
+        for k, v in payload.preferences.items()
+        if k not in {"avatarUrl", "_guestFullName", "_guestEmail"}
+    }
     merged_prefs = {**existing_prefs, **incoming_prefs}
-
-    row.notifications_json = json.dumps({**DEFAULT_NOTIFICATIONS, **payload.notifications})
-    row.preferences_json = json.dumps(merged_prefs)
-    row.ai_json = json.dumps({**DEFAULT_AI, **payload.ai})
 
     if current_user and payload.profile:
         if payload.profile.get("fullName"):
             current_user.full_name = str(payload.profile["fullName"]).strip()[:120]
+        if payload.profile.get("email") is not None:
+            raw_email = str(payload.profile["email"]).strip().lower()
+            if raw_email and raw_email != (current_user.email or "").lower():
+                if not _EMAIL_RE.match(raw_email):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Please enter a valid email address.",
+                    )
+                existing_user = db.scalar(
+                    select(User).where(User.email == raw_email, User.id != current_user.id)
+                )
+                if existing_user:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="That email address is already used by another account.",
+                    )
+                current_user.email = raw_email
+    elif not current_user and payload.profile:
+        if payload.profile.get("fullName"):
+            merged_prefs["_guestFullName"] = str(payload.profile["fullName"]).strip()[:120]
+        if payload.profile.get("email") is not None:
+            merged_prefs["_guestEmail"] = str(payload.profile["email"]).strip()[:255]
+
+    row.notifications_json = json.dumps({**DEFAULT_NOTIFICATIONS, **payload.notifications})
+    row.preferences_json = json.dumps(merged_prefs)
+    row.ai_json = json.dumps({**DEFAULT_AI, **payload.ai})
 
     db.commit()
     return get_settings_endpoint(db=db, current_user=current_user)
@@ -190,7 +232,7 @@ def get_profile_avatar(filename: str) -> FileResponse:
 
 
 @router.delete("/settings/avatar")
-def delete_profile_avatar(
+async def delete_profile_avatar(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, str]:
@@ -215,6 +257,9 @@ def delete_profile_avatar(
                 old_file.unlink()
             except OSError:
                 pass
+    elif old_url and "/avatars/" in old_url and is_supabase_storage_configured():
+        av_name = Path(old_url.split("/avatars/")[-1].split("?")[0]).name
+        await delete_from_supabase_storage(f"avatars/{av_name}")
     db.commit()
     return {"message": "Profile picture removed."}
 

@@ -10,8 +10,18 @@
    7. AI Commitment Detector (Suggestions + Live Transcript Classifier)
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const Store = window.ClarioStore;
+  const API = window.ClarioAPI;
+
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
+
+  const currentUserName = () =>
+    (authedUser && (authedUser.full_name || authedUser.name)) ||
+    API?.getStoredUser?.()?.name ||
+    "Unassigned";
+
   let meetings = Store.loadMeetings();
 
   let globalFilter = "all"; // "all" | "Pending" | "In Progress" | "Completed"
@@ -283,10 +293,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
           row.querySelector(".task-title-text").textContent = task.title;
 
-          // Checkbox toggle -> live PATCH /api/v1/tasks/{id}
+          // Checkbox toggle -> immediate UI update + live PATCH /api/v1/tasks/{id}
           row.querySelector(".task-checkbox").addEventListener("change", async (e) => {
             const checked = e.target.checked;
+            const prevStatus = task.status;
+            const prevCompleted = task.completed;
             const nextStatus = checked ? "Completed" : "Pending";
+            task.status = nextStatus;
+            task.completed = checked;
+            renderAll();
             try {
               await Store.updateTask(task.id, { status: nextStatus, completed: checked });
               await refreshFromBackend();
@@ -294,13 +309,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 checked ? `Completed "${task.title}"` : `Moved "${task.title}" back to Pending`
               );
             } catch (err) {
+              task.status = prevStatus;
+              task.completed = prevCompleted;
+              renderAll();
               showToast(err.message || "Could not update task.");
             }
           });
 
-          // Inline Status dropdown -> live PATCH /api/v1/tasks/{id}
+          // Inline Status dropdown -> immediate UI update + live PATCH /api/v1/tasks/{id}
           row.querySelector(".task-status-select").addEventListener("change", async (e) => {
             const nextStatus = e.target.value;
+            const prevStatus = task.status;
+            const prevCompleted = task.completed;
+            task.status = nextStatus;
+            task.completed = nextStatus === "Completed";
+            renderAll();
             try {
               await Store.updateTask(task.id, {
                 status: nextStatus,
@@ -309,6 +332,9 @@ document.addEventListener("DOMContentLoaded", () => {
               await refreshFromBackend();
               showToast(`Updated "${task.title}" → ${nextStatus}`);
             } catch (err) {
+              task.status = prevStatus;
+              task.completed = prevCompleted;
+              renderAll();
               showToast(err.message || "Could not update status.");
             }
           });
@@ -403,13 +429,23 @@ document.addEventListener("DOMContentLoaded", () => {
       completed: status === "Completed",
     };
 
+    const submitBtn = taskDetailForm.querySelector('button[type="submit"]');
     try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+      }
       await Store.updateTask(editingRef.taskId, patch);
-      await refreshFromBackend();
       closeTaskDetailModal();
+      await refreshFromBackend();
       showToast("Task details saved to database.");
     } catch (err) {
       showToast(err.message || "Could not update task.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save Changes";
+      }
     }
   });
 
@@ -446,6 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
       opt.textContent = m.title;
       createTaskMeeting.appendChild(opt);
     });
+    document.getElementById("createTaskAssignee").value = currentUserName();
     document.getElementById("createTaskDeadline").value = Store.offsetDateIso(1);
     addTaskBackdrop.hidden = false;
     document.body.classList.add("modal-open");
@@ -474,7 +511,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const dueIso = document.getElementById("createTaskDeadline").value || Store.offsetDateIso(1);
     const status = document.getElementById("createTaskStatus").value;
 
+    const submitBtn = createTaskForm.querySelector('button[type="submit"]');
     try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Adding...";
+      }
       await Store.createTask({
         meetingId: mtg.id,
         title,
@@ -485,12 +527,17 @@ document.addEventListener("DOMContentLoaded", () => {
         dueIso,
         dueDate: Store.formatShortDate(dueIso),
       });
-      await refreshFromBackend();
       createTaskForm.reset();
       closeAddTaskModal();
+      await refreshFromBackend();
       showToast(`Added "${title}" to ${mtg.title}.`);
     } catch (err) {
       showToast(err.message || "Could not create task.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Add Task";
+      }
     }
   });
 

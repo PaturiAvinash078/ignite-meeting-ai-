@@ -51,7 +51,7 @@ def _raise_for_stt_status(resp: httpx.Response, stage: str) -> None:
     if code == 401:
         raise STTApiError(
             401,
-            "Invalid STT_API_KEY. Please check your STT.ai API key in backend/.env.",
+            "Invalid STT_API_KEY. Please check your STT_API_KEY in Vercel Environment Variables or backend/.env.",
         )
     if code in (402, 429):
         raise STTApiError(
@@ -95,7 +95,7 @@ async def transcribe_with_stt_ai(
     """Send uploaded/recorded audio to POST https://api.stt.ai/v1/transcribe using Whisper Large V3 Turbo."""
     api_key = _clean_api_key()
     if not api_key:
-        raise STTApiError(503, "STT_API_KEY is not configured in backend/.env.")
+        raise STTApiError(503, "STT_API_KEY is not configured in environment variables.")
     if not file_path.exists():
         raise STTApiError(404, "Uploaded audio file could not be found on backend storage.")
 
@@ -210,7 +210,7 @@ async def summarize_with_stt_ai(
     """Send transcript to POST https://api.stt.ai/v1/summarize and return real AI summary."""
     api_key = _clean_api_key()
     if not api_key:
-        raise STTApiError(503, "STT_API_KEY is not configured in backend/.env.")
+        raise STTApiError(503, "STT_API_KEY is not configured in environment variables.")
 
     cleaned = (transcript_text or "").strip()
     if not cleaned:

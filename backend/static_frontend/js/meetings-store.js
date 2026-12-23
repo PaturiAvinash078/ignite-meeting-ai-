@@ -153,7 +153,7 @@
       participants:
         Array.isArray(raw.participants) && raw.participants.length
           ? raw.participants
-          : ["Abhinash", "Team"],
+          : ["Host"],
       agenda: raw.agenda || "",
       status: raw.status || "Completed",
       audioFilename: raw.audioFilename || null,

@@ -135,6 +135,39 @@ async def upload_to_supabase_storage(
     return None
 
 
+async def download_from_supabase_storage(
+    object_path: str,
+    dest_path: Path,
+) -> Path | None:
+    """Download an object from Supabase Storage into dest_path (needed on stateless Vercel cold starts)."""
+    if not is_supabase_storage_configured():
+        return None
+    from app.core.config import settings
+
+    base = settings.SUPABASE_URL.strip().rstrip("/")
+    key = settings.SUPABASE_SERVICE_ROLE_KEY.strip()
+    bucket = (settings.SUPABASE_STORAGE_BUCKET or "clario-media").strip()
+    clean_obj = object_path.lstrip("/")
+    # Use authenticated endpoint so both private and public buckets work seamlessly
+    url = f"{base}/storage/v1/object/authenticated/{bucket}/{clean_obj}"
+    public_url = get_supabase_public_url(clean_obj)
+    try:
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            resp = await client.get(
+                url,
+                headers={"Authorization": f"Bearer {key}", "apikey": key},
+            )
+            if not resp.is_success:
+                resp = await client.get(public_url)
+            if resp.is_success and resp.content:
+                dest_path.parent.mkdir(parents=True, exist_ok=True)
+                dest_path.write_bytes(resp.content)
+                return dest_path
+    except Exception:
+        return None
+    return None
+
+
 async def delete_from_supabase_storage(object_path: str) -> None:
     if not is_supabase_storage_configured():
         return

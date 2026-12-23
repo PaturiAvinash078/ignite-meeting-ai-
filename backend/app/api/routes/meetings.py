@@ -10,10 +10,11 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
-from app.core.config import settings
+from app.core.config import IS_VERCEL, settings
 from app.core.database import get_db
 from app.core.storage import (
     delete_from_supabase_storage,
+    download_from_supabase_storage,
     get_supabase_public_url,
     get_upload_dir,
     is_supabase_storage_configured,
@@ -29,6 +30,16 @@ from app.services.stt_ai_service import STTApiError, is_stt_ai_configured
 from app.services.translator import translate_meeting_payload_to_english
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
+
+
+def _assert_meeting_access(mtg: Meeting | None, current_user: User | None) -> Meeting:
+    """Enforce strict ownership: private user meetings cannot be accessed without matching auth."""
+    if not mtg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    if mtg.user_id is not None:
+        if not current_user or mtg.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    return mtg
 
 
 def _safe_loads(raw: str, default: Any) -> Any:
@@ -426,10 +437,39 @@ def list_meetings(
 @router.get("/stt-status")
 def get_stt_status() -> dict[str, Any]:
     """Report active transcription engine status without ever exposing API keys."""
+    if is_stt_ai_configured():
+        return {
+            "sttAiConfigured": True,
+            "cloudSttConfigured": True,
+            "model": settings.STT_MODEL,
+            "provider": "STT.ai (Whisper Large V3 Turbo)",
+        }
+    if (settings.GEMINI_API_KEY or "").strip():
+        return {
+            "sttAiConfigured": False,
+            "cloudSttConfigured": True,
+            "model": settings.GEMINI_MODEL,
+            "provider": f"Google Gemini ({settings.GEMINI_MODEL})",
+        }
+    if (settings.GROQ_API_KEY or "").strip():
+        return {
+            "sttAiConfigured": False,
+            "cloudSttConfigured": True,
+            "model": settings.GROQ_WHISPER_MODEL,
+            "provider": f"Groq Cloud ({settings.GROQ_WHISPER_MODEL})",
+        }
+    if (settings.OPENAI_API_KEY or "").strip():
+        return {
+            "sttAiConfigured": False,
+            "cloudSttConfigured": True,
+            "model": settings.OPENAI_WHISPER_MODEL,
+            "provider": f"OpenAI Cloud ({settings.OPENAI_WHISPER_MODEL})",
+        }
     return {
-        "sttAiConfigured": is_stt_ai_configured(),
-        "model": settings.STT_MODEL,
-        "provider": "STT.ai (Whisper Large V3 Turbo)" if is_stt_ai_configured() else "Local Offline Whisper",
+        "sttAiConfigured": False,
+        "cloudSttConfigured": False,
+        "model": settings.STT_MODEL if IS_VERCEL else settings.WHISPER_MODEL,
+        "provider": "Browser Live Captions & Transcript NLP" if IS_VERCEL else "Local Offline Whisper",
     }
 
 
@@ -620,6 +660,12 @@ def create_meeting(
     if payload.status == "Completed" and not summary_text:
         summary_text = build_plain_text_report(payload.model_dump())
 
+    owner_name = (
+        current_user.full_name.strip()
+        if current_user and current_user.full_name and current_user.full_name.strip()
+        else (current_user.email.split("@")[0] if current_user and current_user.email else "Host")
+    )
+
     mtg = Meeting(
         user_id=uid,
         title=payload.title.strip(),
@@ -629,7 +675,7 @@ def create_meeting(
         duration=payload.duration,
         duration_seconds=payload.durationSeconds,
         platform=payload.platform,
-        participants_json=json.dumps(payload.participants or ["Abhinash"]),
+        participants_json=json.dumps(payload.participants or [owner_name]),
         agenda=payload.agenda,
         scheduled_iso=payload.scheduledIso,
         reminder_minutes=payload.reminderMinutes,
@@ -680,9 +726,7 @@ def get_meeting(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
     return serialize_meeting(mtg)
 
 
@@ -693,9 +737,7 @@ def update_meeting(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
 
     if payload.title is not None:
         cleaned_title = payload.title.strip()
@@ -748,15 +790,17 @@ async def summarize_existing_meeting(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
 
     file_path = (
         resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
         if mtg.audio_filename
         else None
     )
+    if (not file_path or not file_path.exists()) and mtg.audio_filename and is_supabase_storage_configured():
+        safe_name = Path(mtg.audio_filename).name
+        dest_path = get_upload_dir(settings.UPLOAD_DIR) / safe_name
+        file_path = await download_from_supabase_storage(f"meetings/{safe_name}", dest_path)
     owner_name = (
         current_user.full_name.strip()
         if current_user and current_user.full_name and current_user.full_name.strip()
@@ -809,9 +853,7 @@ async def translate_meeting_to_english(
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
     """Translate meeting summary, summaryPoints, discussionPoints, decisions, suggestedTasks & transcript into English."""
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
 
     if not force and getattr(mtg, "english_translation_json", ""):
         cached = _safe_loads(mtg.english_translation_json, None)
@@ -830,9 +872,10 @@ async def translate_meeting_to_english(
 def stream_meeting_audio(
     meeting_id: str,
     db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
 ) -> FileResponse | RedirectResponse:
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or not mtg.audio_filename:
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
+    if not mtg.audio_filename:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
     file_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)
     if file_path and file_path.exists():
@@ -851,9 +894,7 @@ async def delete_meeting(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, str]:
-    mtg = db.get(Meeting, meeting_id)
-    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    mtg = _assert_meeting_access(db.get(Meeting, meeting_id), current_user)
 
     if mtg.audio_filename:
         file_path = resolve_stored_file(mtg.audio_filename, settings.UPLOAD_DIR)

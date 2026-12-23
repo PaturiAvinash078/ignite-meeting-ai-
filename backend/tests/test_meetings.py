@@ -581,3 +581,144 @@ def test_multilingual_diarization_and_english_translation(
     assert len(en_tr["transcript"]) == 3
     assert en_tr["transcript"][0]["speaker"] == "Speaker 1"
     assert en_tr["transcript"][1]["speaker"] == "Speaker 2"
+
+
+def test_cloud_readiness_security_oauth_and_storage_fallback(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from urllib.parse import unquote
+
+    from app.api.routes import meetings as meetings_route
+
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
+
+    # 1. Health endpoint reports live DB, storage, and AI diagnostics; /dashboard.html redirects to /home.html
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    hdata = health.json()
+    assert hdata["status"] == "ok"
+    assert hdata["database"]["connected"] is True
+    assert "provider" in hdata["storage"]
+    assert "provider" in hdata["ai"]
+
+    dash = client.get("/dashboard.html", follow_redirects=False)
+    assert dash.status_code == 302
+    assert dash.headers["location"] == "/home.html"
+
+    # 2. Cloud STT status detects Groq/Gemini/OpenAI keys accurately
+    monkeypatch.setattr(settings, "STT_API_KEY", "")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "test-groq-key")
+    stt_st = client.get("/api/v1/meetings/stt-status")
+    assert stt_st.status_code == 200
+    assert stt_st.json()["cloudSttConfigured"] is True
+    assert "Groq" in stt_st.json()["provider"]
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
+
+    # 3. Dynamic OAuth redirect URI uses public forwarded host (never localhost on Vercel)
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "test-gid")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "test-gsec")
+    monkeypatch.setattr(
+        settings,
+        "GOOGLE_REDIRECT_URI",
+        "http://localhost:8000/api/v1/auth/oauth/google/callback",
+    )
+    oauth_resp = client.get(
+        "/api/v1/auth/oauth/google/login",
+        headers={
+            "x-forwarded-host": "ignite-meeting-ai.vercel.app",
+            "x-forwarded-proto": "https",
+        },
+        follow_redirects=False,
+    )
+    assert oauth_resp.status_code == 302
+    decoded_loc = unquote(oauth_resp.headers["location"])
+    assert "https://ignite-meeting-ai.vercel.app/api/v1/auth/oauth/google/callback" in decoded_loc
+    assert "localhost:8000" not in decoded_loc
+
+    # 4. Strict ownership isolation: unauthenticated callers cannot access/modify/delete private user data
+    s1 = client.post(
+        "/api/v1/auth/signup",
+        json={"full_name": "Owner One", "email": "owner1@example.com", "password": "StrongPassword1!"},
+    )
+    assert s1.status_code == 201
+    h1 = {"Authorization": f"Bearer {s1.json()['access_token']}"}
+
+    s2 = client.post(
+        "/api/v1/auth/signup?auto_login=false",
+        json={"full_name": "Owner Two", "email": "owner2@example.com", "password": "StrongPassword1!"},
+    )
+    assert s2.status_code == 201
+
+    created_mtg = client.post(
+        "/api/v1/meetings",
+        headers=h1,
+        json={"title": "Private Board Sync", "status": "Completed", "summary": "Secret"},
+    )
+    assert created_mtg.status_code == 201
+    mtg_id = created_mtg.json()["id"]
+
+    created_task = client.post(
+        "/api/v1/tasks",
+        headers=h1,
+        json={"meetingId": mtg_id, "title": "Private Task", "assignee": "Owner One"},
+    )
+    assert created_task.status_code == 201
+    task_id = created_task.json()["id"]
+
+    # Clear cookies so subsequent requests without headers are truly unauthenticated
+    client.cookies.clear()
+    assert client.get(f"/api/v1/meetings/{mtg_id}").status_code == 404
+    assert client.patch(f"/api/v1/meetings/{mtg_id}", json={"title": "Hacked"}).status_code == 404
+    assert client.delete(f"/api/v1/meetings/{mtg_id}").status_code == 404
+    assert client.post("/api/v1/tasks", json={"meetingId": mtg_id, "title": "Injected"}).status_code == 404
+    assert client.patch(f"/api/v1/tasks/{task_id}", json={"status": "Completed"}).status_code == 404
+    assert client.delete(f"/api/v1/tasks/{task_id}").status_code == 404
+
+    # 5. Settings profile email update persists and rejects duplicate email (409)
+    upd_ok = client.put(
+        "/api/v1/settings",
+        headers=h1,
+        json={"profile": {"fullName": "Owner One Updated", "email": "owner1_new@example.com"}},
+    )
+    assert upd_ok.status_code == 200
+    assert upd_ok.json()["profile"]["email"] == "owner1_new@example.com"
+
+    upd_dup = client.put(
+        "/api/v1/settings",
+        headers=h1,
+        json={"profile": {"fullName": "Owner One Updated", "email": "owner2@example.com"}},
+    )
+    assert upd_dup.status_code == 409
+
+    # 6. Stateless serverless fallback: pending summarize downloads from Supabase Storage when /tmp is empty
+    pending = client.post(
+        "/api/v1/meetings/upload-pending",
+        headers=h1,
+        files={"file": ("cloud-sync.txt", b"Alice: We decided to ship on Monday.\nBob: I will update docs tomorrow.\n", "text/plain")},
+        data={"title": "Cloud Pending Sync"},
+    )
+    assert pending.status_code == 201
+    pending_id = pending.json()["id"]
+    stored_filename = pending.json()["audioFilename"]
+
+    # Simulate Vercel cold start by removing local file from disk
+    local_copy = tmp_path / "uploads" / stored_filename
+    if local_copy.exists():
+        local_copy.unlink()
+
+    monkeypatch.setattr(meetings_route, "is_supabase_storage_configured", lambda: True)
+
+    async def fake_download(object_path: str, dest_path: Path) -> Path:
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        dest_path.write_text(
+            "Alice: We decided to ship on Monday.\nBob: I will update docs tomorrow.\n",
+            encoding="utf-8",
+        )
+        return dest_path
+
+    monkeypatch.setattr(meetings_route, "download_from_supabase_storage", fake_download)
+    summed = client.post(f"/api/v1/meetings/{pending_id}/summarize", headers=h1)
+    assert summed.status_code == 200
+    assert summed.json()["status"] == "Completed"
+    assert len(summed.json()["transcript"]) >= 2

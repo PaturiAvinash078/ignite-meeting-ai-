@@ -55,6 +55,15 @@ def list_tasks(
     return results
 
 
+def _assert_task_access(task: Task | None, current_user: User | None) -> Task:
+    if not task:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if task.user_id is not None:
+        if not current_user or task.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    return task
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreateRequest,
@@ -62,7 +71,7 @@ def create_task(
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
     mtg = db.get(Meeting, payload.meetingId)
-    if not mtg:
+    if not mtg or (mtg.user_id is not None and (not current_user or mtg.user_id != current_user.id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source meeting not found")
 
     st = payload.status if payload.status in ("Pending", "In Progress", "Completed") else "Pending"
@@ -95,9 +104,7 @@ def update_task(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    task = db.get(Task, task_id)
-    if not task or (current_user and task.user_id and task.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    task = _assert_task_access(db.get(Task, task_id), current_user)
 
     if payload.title is not None:
         task.title = payload.title.strip()
@@ -130,9 +137,7 @@ def delete_task(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, str]:
-    task = db.get(Task, task_id)
-    if not task or (current_user and task.user_id and task.user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    task = _assert_task_access(db.get(Task, task_id), current_user)
 
     db.delete(task)
     db.commit()

@@ -3,8 +3,11 @@
    Backend-ready structure: update API_BASE to load live FastAPI metrics.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const API = window.ClarioAPI;
+
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
 
   /* ------------------------------------------------------------------------
      Clean Empty Real-Time Defaults (Zero prior data for new users)
@@ -251,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
       doc.text("2. Weekly Meeting Activity", 40, 282);
 
       let y = 308;
-      const maxVal = Math.max(100, ...data.activity.map((a) => a.value));
+      const maxVal = Math.max(1, ...data.activity.map((a) => a.value));
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10.5);
       data.activity.forEach((item) => {

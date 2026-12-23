@@ -5,8 +5,18 @@
    "Meeting Ahead" Popup Notification, Import Modal, and Floating Live Recorder.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const Store = window.ClarioStore;
+  const API = window.ClarioAPI;
+
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
+
+  const currentUserName = () =>
+    (authedUser && (authedUser.full_name || authedUser.name)) ||
+    API?.getStoredUser?.()?.name ||
+    "Host";
+
   let meetings = Store.loadMeetings();
   let activeFilter = "all";
   let searchQuery = "";
@@ -526,9 +536,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const participants = participantsRaw
       ? participantsRaw.split(",").map((s) => s.trim()).filter(Boolean)
-      : ["Abhinash"];
+      : [currentUserName()];
 
+    const submitBtn = scheduleMeetingForm.querySelector('button[type="submit"]');
     try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+      }
       await Store.createMeeting({
         title,
         dateLabel: Store.formatIsoToLabel(scheduledIso),
@@ -543,9 +558,9 @@ document.addEventListener("DOMContentLoaded", () => {
         agenda,
         status: "Upcoming",
       });
-      await refreshMeetings();
       scheduleMeetingForm.reset();
       closeScheduleModal();
+      await refreshMeetings();
 
       if ("Notification" in window && Notification.permission === "default") {
         Notification.requestPermission().catch(() => {});
@@ -555,6 +570,11 @@ document.addEventListener("DOMContentLoaded", () => {
       checkUpcomingReminders();
     } catch (err) {
       scheduleErrorMsg.textContent = err.message || "Could not save scheduled meeting.";
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save Scheduled Meeting";
+      }
     }
   });
 
@@ -582,6 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (nowMs >= targetMs - leadMs && nowMs <= targetMs + 15 * 60 * 1000) {
         m.notified = true;
         changed = true;
+        Store.updateMeeting(m.id, { notified: true }).catch(() => {});
         showMeetingAheadPopup(m);
       }
     });

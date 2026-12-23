@@ -19,10 +19,10 @@ class OAuthError(Exception):
     """Raised when an OAuth provider exchange or profile fetch fails."""
 
 
-def build_google_authorize_url(state: str) -> str:
+def build_google_authorize_url(state: str, redirect_uri: str | None = None) -> str:
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
-        "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+        "redirect_uri": redirect_uri or settings.GOOGLE_REDIRECT_URI,
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
@@ -31,7 +31,7 @@ def build_google_authorize_url(state: str) -> str:
     return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
 
 
-async def fetch_google_profile(code: str) -> OAuthProfile:
+async def fetch_google_profile(code: str, redirect_uri: str | None = None) -> OAuthProfile:
     async with httpx.AsyncClient(timeout=15.0) as client:
         token_resp = await client.post(
             GOOGLE_TOKEN_URL,
@@ -39,7 +39,7 @@ async def fetch_google_profile(code: str) -> OAuthProfile:
                 "code": code,
                 "client_id": settings.GOOGLE_CLIENT_ID,
                 "client_secret": settings.GOOGLE_CLIENT_SECRET,
-                "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+                "redirect_uri": redirect_uri or settings.GOOGLE_REDIRECT_URI,
                 "grant_type": "authorization_code",
             },
         )
@@ -71,17 +71,17 @@ async def fetch_google_profile(code: str) -> OAuthProfile:
     )
 
 
-def build_github_authorize_url(state: str) -> str:
+def build_github_authorize_url(state: str, redirect_uri: str | None = None) -> str:
     params = {
         "client_id": settings.GITHUB_CLIENT_ID,
-        "redirect_uri": settings.GITHUB_REDIRECT_URI,
+        "redirect_uri": redirect_uri or settings.GITHUB_REDIRECT_URI,
         "scope": "read:user user:email",
         "state": state,
     }
     return f"{GITHUB_AUTH_URL}?{urlencode(params)}"
 
 
-async def fetch_github_profile(code: str) -> OAuthProfile:
+async def fetch_github_profile(code: str, redirect_uri: str | None = None) -> OAuthProfile:
     async with httpx.AsyncClient(timeout=15.0) as client:
         token_resp = await client.post(
             GITHUB_TOKEN_URL,
@@ -90,7 +90,7 @@ async def fetch_github_profile(code: str) -> OAuthProfile:
                 "client_id": settings.GITHUB_CLIENT_ID,
                 "client_secret": settings.GITHUB_CLIENT_SECRET,
                 "code": code,
-                "redirect_uri": settings.GITHUB_REDIRECT_URI,
+                "redirect_uri": redirect_uri or settings.GITHUB_REDIRECT_URI,
             },
         )
         if token_resp.status_code != 200:

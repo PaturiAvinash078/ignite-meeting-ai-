@@ -12,6 +12,10 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const Store = window.ClarioStore;
   const API = window.ClarioAPI;
+
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
+
   const params = new URLSearchParams(window.location.search);
   const meetingId = params.get("id");
 

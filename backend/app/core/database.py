@@ -8,6 +8,9 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
 
 _VALID_PG_QUERY_KEYS = {
     "sslmode",
@@ -32,7 +35,8 @@ def _normalize_database_url(raw_url: str) -> str:
         cleaned_qs = [
             (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=False) if k in _VALID_PG_QUERY_KEYS
         ]
-        if ("supabase.co" in parts.netloc or "supabase.com" in parts.netloc) and not any(
+        cloud_pg_hosts = ("supabase.co", "supabase.com", "neon.tech", "render.com", "railway.app", "vercel-storage")
+        if any(h in parts.netloc for h in cloud_pg_hosts) and not any(
             k == "sslmode" for k, _ in cleaned_qs
         ):
             cleaned_qs.append(("sslmode", "require"))
@@ -107,7 +111,8 @@ def init_db() -> None:
     # Non-destructive lightweight migration for newly added columns (works on both SQLite & Supabase Postgres)
     try:
         inspector = inspect(engine)
-        if "meetings" in inspector.get_table_names():
+        table_names = set(inspector.get_table_names())
+        if "meetings" in table_names:
             existing_cols = {c["name"] for c in inspector.get_columns("meetings")}
             with engine.begin() as conn:
                 if "summary_points_json" not in existing_cols:
@@ -134,6 +139,34 @@ def init_db() -> None:
                     conn.execute(
                         text("ALTER TABLE meetings ADD COLUMN english_translation_json TEXT NOT NULL DEFAULT ''")
                     )
-    except Exception:
-        pass
+
+        # Ensure users.avatar_url is TEXT on PostgreSQL so data URLs / long storage URLs never truncate
+        if "users" in table_names and engine.dialect.name == "postgresql":
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ALTER COLUMN avatar_url TYPE TEXT"))
+    except Exception as exc:
+        logger.warning("Lightweight schema migration check skipped/failed: %s", exc)
     _DB_INITIALIZED = True
+
+
+def check_database_health() -> dict[str, object]:
+    """Verify live database connectivity and report driver & persistence status safely."""
+    from sqlalchemy import text
+
+    driver = "postgresql" if RESOLVED_DATABASE_URL.startswith("postgresql") else "sqlite"
+    is_ephemeral = driver == "sqlite" and bool(os.environ.get("VERCEL"))
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {
+            "connected": True,
+            "driver": driver,
+            "persistent": not is_ephemeral,
+        }
+    except Exception as exc:
+        logger.error("Database health check failed (%s): %s", driver, exc)
+        return {
+            "connected": False,
+            "driver": driver,
+            "persistent": not is_ephemeral,
+        }

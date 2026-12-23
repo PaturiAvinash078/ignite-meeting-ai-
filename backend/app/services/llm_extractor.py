@@ -13,7 +13,7 @@ from uuid import uuid4
 
 import httpx
 
-from app.core.config import settings
+from app.core.config import IS_VERCEL, settings
 from app.core.logging import get_logger
 from app.services.diarizer import assign_speakers_by_voice, preprocess_noisy_audio
 from app.services.stt_ai_service import (
@@ -740,6 +740,67 @@ async def _try_groq_whisper_transcribe(
         return None
 
 
+async def _try_openai_whisper_transcribe(
+    file_path: Path,
+    default_speaker: str = "Speaker 1",
+    speaker_id_enabled: bool = True,
+    language: str = "auto",
+) -> tuple[list[dict[str, Any]], int, str] | None:
+    """Optional cloud OpenAI Whisper speech-to-text when OPENAI_API_KEY is configured."""
+    api_key = settings.OPENAI_API_KEY.strip()
+    if not api_key or not file_path.exists():
+        return None
+    file_bytes = file_path.read_bytes()
+    if len(file_bytes) > 25 * 1024 * 1024:
+        return None
+
+    mime_type, _ = mimetypes.guess_type(str(file_path))
+    mime_type = mime_type or "audio/mpeg"
+    speaker_label = (default_speaker or "Speaker 1") if speaker_id_enabled else "Participant"
+    form_data: dict[str, str] = {
+        "model": settings.OPENAI_WHISPER_MODEL or "whisper-1",
+        "response_format": "verbose_json",
+    }
+    if language in {"en", "te", "hi"}:
+        form_data["language"] = language
+
+    try:
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                data=form_data,
+                files={"file": (file_path.name, file_bytes, mime_type)},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            segs = data.get("segments") or []
+            parsed: list[dict[str, Any]] = []
+            for s in segs:
+                sec = max(0, int(s.get("start", 0)))
+                txt = str(s.get("text", "")).strip()
+                if txt:
+                    parsed.append(
+                        {
+                            "time": _fmt_mmss(sec),
+                            "seconds": sec,
+                            "speaker": speaker_label,
+                            "text": txt,
+                        }
+                    )
+            dur = max(1, int(round(float(data.get("duration") or 0))))
+            det_lang = str(data.get("language") or language or "en")
+            if parsed:
+                return parsed, dur, det_lang
+            raw = str(data.get("text", "")).strip()
+            if raw:
+                return parse_text_transcript(raw, speaker_id_enabled, default_speaker), dur, det_lang
+            return None
+    except Exception as exc:
+        logger.warning("OpenAI Whisper transcription failed (%s).", exc)
+        return None
+
+
 async def _try_gemini_extract(
     *,
     title: str,
@@ -809,18 +870,26 @@ async def _try_gemini_extract(
             resp = await client.post(url, json=body)
             resp.raise_for_status()
             data = resp.json()
-            text_out = data["candidates"][0]["content"]["parts"][0]["text"]
+            text_out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if text_out.startswith("```"):
+                text_out = re.sub(r"^```(?:json)?\s*", "", text_out)
+                text_out = re.sub(r"\s*```$", "", text_out)
             parsed = json.loads(text_out)
             for t in parsed.get("tasks") or []:
                 due_iso = t.get("dueIso") or _offset_iso(2)
                 t["dueIso"] = due_iso
                 t["dueDate"] = _format_short_date(due_iso)
                 t["status"] = "Pending"
+            parsed.setdefault("participants", [])
+            parsed.setdefault("summaryPoints", [])
+            parsed.setdefault("discussionPoints", [])
+            parsed.setdefault("aiSuggestedDecisions", [])
+            parsed.setdefault("transcript", [])
             parsed["decisions"] = []
             parsed["engine"] = "gemini"
             return parsed
     except Exception as exc:
-        logger.warning("Gemini extraction failed (%s); falling back to local extractor.", exc)
+        logger.warning("Gemini extraction failed (%s); falling back to cloud/local extractor.", exc)
         return None
 
 
@@ -940,16 +1009,26 @@ async def analyze_meeting_media(
             segments, detected_duration_sec, whisper_lang = groq_res
             engine = "groq-whisper"
         else:
-            local_res = await asyncio.to_thread(
-                _try_local_faster_whisper_transcribe,
+            openai_res = await _try_openai_whisper_transcribe(
                 file_path,
-                "Speaker 1",
-                speaker_id,
-                language,
+                default_speaker="Speaker 1",
+                speaker_id_enabled=speaker_id,
+                language=language,
             )
-            if local_res:
-                segments, detected_duration_sec, whisper_lang = local_res
-                engine = "local-whisper"
+            if openai_res:
+                segments, detected_duration_sec, whisper_lang = openai_res
+                engine = "openai-whisper"
+            elif not IS_VERCEL:
+                local_res = await asyncio.to_thread(
+                    _try_local_faster_whisper_transcribe,
+                    file_path,
+                    "Speaker 1",
+                    speaker_id,
+                    language,
+                )
+                if local_res:
+                    segments, detected_duration_sec, whisper_lang = local_res
+                    engine = "local-whisper"
 
     if not segments and raw_text:
         segments = parse_text_transcript(
@@ -959,10 +1038,16 @@ async def analyze_meeting_media(
         )
 
     if not segments:
+        config_hint = (
+            "Configure STT_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in Vercel Environment Variables "
+            "(or use Start Live Recording / paste transcript notes / upload a .VTT, .SRT, or .TXT transcript)."
+            if IS_VERCEL
+            else "Configure STT_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in environment settings "
+            "or upload a clear MP3/WAV/M4A recording with audible speech."
+        )
         raise STTApiError(
             422,
-            "Could not transcribe speech from this recording. Add your STT_API_KEY in backend/.env "
-            "or upload a clear MP3/WAV/M4A recording with audible speech.",
+            f"Could not transcribe speech from this recording. {config_hint}",
         )
 
     result = _deterministic_nlp_extract(

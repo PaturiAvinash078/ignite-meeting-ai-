@@ -78,6 +78,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const oauthProvider = urlParams.get("provider");
   const registeredFlag = urlParams.get("registered");
   const prefillEmail = urlParams.get("email");
+  const rawNext = (urlParams.get("next") || "").trim();
+  const safePostLoginUrl =
+    /^[a-zA-Z0-9_-]+\.html(\?[a-zA-Z0-9_=&%-]*)?$/.test(rawNext) &&
+    !rawNext.startsWith("login.html") &&
+    !rawNext.startsWith("signup.html")
+      ? rawNext
+      : "home.html";
 
   if (loginForm && registeredFlag === "1") {
     if (prefillEmail) {
@@ -191,7 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const savedUser = API.saveAuthSession(authResp);
         showMessage(`✓ Welcome back, ${savedUser?.name || identifier}! Opening dashboard...`);
         setTimeout(() => {
-          window.location.href = "home.html";
+          window.location.href = safePostLoginUrl;
         }, 450);
       } catch (err) {
         const rawMsg = (err.message || "").toLowerCase();
@@ -428,7 +435,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           devOtpBanner.hidden = false;
           devOtpBanner.textContent =
-            "OTP generated! Check your FastAPI server terminal console for the 6-digit code.";
+            resp.message ||
+            "OTP generated. Configure an SMS provider or enable OTP debug mode in deployment settings.";
         }
         otpCodeInput.focus();
       } catch (err) {
@@ -474,7 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
         API.saveAuthSession(authResp);
         setMsg(phoneVerifyMessage, "✓ Phone verified! Opening dashboard...");
         setTimeout(() => {
-          window.location.href = "home.html";
+          window.location.href = safePostLoginUrl;
         }, 500);
       } catch (err) {
         setMsg(phoneVerifyMessage, err.message || "Invalid or expired OTP.", true);
@@ -501,14 +509,14 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
           oauthProviders = await API.apiFetch("/auth/oauth/providers", { method: "GET" });
         } catch (err) {
-          showMessage(err.message || "Start the FastAPI backend on port 8000 first.", true);
+          showMessage(err.message || "Unable to connect to authentication service. Please refresh and try again.", true);
           return;
         }
 
         if (provider === "google") {
           if (!oauthProviders.google) {
             showMessage(
-              "Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in backend/.env.",
+              "Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in your deployment environment variables.",
               true
             );
             return;
@@ -520,7 +528,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (provider === "github") {
           if (!oauthProviders.github) {
             showMessage(
-              "GitHub OAuth is not configured yet. Add GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET in backend/.env.",
+              "GitHub Sign-In is not configured yet. Add GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET in your deployment environment variables.",
               true
             );
             return;

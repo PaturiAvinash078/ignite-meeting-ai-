@@ -3,8 +3,13 @@
    Every action persists to FastAPI + SQLite in real time via ClarioStore.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const Store = window.ClarioStore;
+  const API = window.ClarioAPI;
+
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
+
   let meetings = Store.loadMeetings();
   let activeReviewMeetingId = null;
 
@@ -36,15 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     welcomeUserName.textContent = `${formatted}!`;
   };
 
-  try {
-    applyGreetingFromUser(JSON.parse(localStorage.getItem("clario_user") || "null"));
-  } catch {
-    // Keep default greeting
-  }
-
-  if (window.ClarioAPI) {
-    window.ClarioAPI.syncCurrentUser().then(applyGreetingFromUser);
-  }
+  applyGreetingFromUser(authedUser || API?.getStoredUser?.());
 
   /* ------------------------------------------------------------------------
      2. Top Search Bar -> Directs to Meetings Page & Searches There

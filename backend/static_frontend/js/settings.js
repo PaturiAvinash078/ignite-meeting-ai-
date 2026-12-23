@@ -4,16 +4,19 @@
    with temporary localStorage persistence for frontend preferences.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const SETTINGS_KEY = "clario_settings_v1";
   const USER_KEY = "clario_user";
   const API = window.ClarioAPI;
 
+  const authedUser = API?.requireAuth ? await API.requireAuth() : null;
+  if (API?.requireAuth && !authedUser) return;
+
   const DEFAULT_SETTINGS = {
     profile: {
-      fullName: "Abhinash",
-      email: "abhinash@clarioai.app",
-      avatarDataUrl: "",
+      fullName: authedUser?.full_name || authedUser?.name || "Workspace User",
+      email: authedUser?.email || "",
+      avatarDataUrl: authedUser?.avatar_url || "",
     },
     notifications: {
       meetingSummary: true,
@@ -66,9 +69,29 @@ document.addEventListener("DOMContentLoaded", () => {
   let settings = loadSettings();
 
   const persistSettings = async (toastMsg = "") => {
+    if (API) {
+      try {
+        const updated = await API.apiFetch("/settings", {
+          method: "PUT",
+          body: JSON.stringify(settings),
+        });
+        if (updated) {
+          settings = {
+            profile: { ...settings.profile, ...(updated.profile || {}) },
+            notifications: { ...settings.notifications, ...(updated.notifications || {}) },
+            preferences: { ...settings.preferences, ...(updated.preferences || {}) },
+            ai: { ...settings.ai, ...(updated.ai || {}) },
+          };
+        }
+      } catch (err) {
+        showToast(err.message || "Could not save settings to server.");
+        return false;
+      }
+    }
+
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
-    // Keep clario_user synced so Home greeting reflects updated profile name
+    // Keep clario_user synced so Home greeting reflects updated profile name & email
     try {
       const existingUser = JSON.parse(localStorage.getItem(USER_KEY) || "{}");
       localStorage.setItem(
@@ -76,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
         JSON.stringify({
           ...existingUser,
           name: settings.profile.fullName,
+          full_name: settings.profile.fullName,
           email: settings.profile.email,
         })
       );
@@ -83,18 +107,8 @@ document.addEventListener("DOMContentLoaded", () => {
       // Ignore storage parse error
     }
 
-    if (API) {
-      try {
-        await API.apiFetch("/settings", {
-          method: "PUT",
-          body: JSON.stringify(settings),
-        });
-      } catch {
-        // Fallback already saved locally
-      }
-    }
-
     if (toastMsg) showToast(toastMsg);
+    return true;
   };
 
   /* ------------------------------------------------------------------------
@@ -252,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const saveProfileChanges = () => {
+  const saveProfileChanges = async () => {
     const name = profileFullName.value.trim();
     const email = profileEmail.value.trim();
 
@@ -265,20 +279,27 @@ document.addEventListener("DOMContentLoaded", () => {
       return false;
     }
 
+    const prevName = settings.profile.fullName;
+    const prevEmail = settings.profile.email;
     settings.profile.fullName = name;
     settings.profile.email = email;
+    const saved = await persistSettings("Profile changes saved.");
+    if (!saved) {
+      settings.profile.fullName = prevName;
+      settings.profile.email = prevEmail;
+      return false;
+    }
     renderAvatar();
     setProfileEditMode(false);
-    persistSettings("Profile changes saved.");
     return true;
   };
 
   saveProfileBtn.addEventListener("click", saveProfileChanges);
-  saveAllSettingsBtn.addEventListener("click", () => {
+  saveAllSettingsBtn.addEventListener("click", async () => {
     if (isEditingProfile) {
-      if (!saveProfileChanges()) return;
+      await saveProfileChanges();
     } else {
-      persistSettings("All settings saved.");
+      await persistSettings("All settings saved.");
     }
   });
 

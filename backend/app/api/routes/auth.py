@@ -1,3 +1,4 @@
+from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -5,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.config import settings
+from app.core.config import IS_VERCEL, _is_localhost_url, settings
 from app.core.database import get_db
 from app.core.logging import get_logger
 from app.core.security import (
@@ -14,6 +15,11 @@ from app.core.security import (
     hash_password,
     verify_oauth_state_token,
     verify_password,
+)
+from app.core.storage import (
+    delete_from_supabase_storage,
+    is_supabase_storage_configured,
+    resolve_stored_file,
 )
 from app.models.meeting import Meeting, UserSettings
 from app.models.task import Task
@@ -74,10 +80,53 @@ def _clear_auth_cookie(response: Response) -> None:
     )
 
 
-def _oauth_error_redirect(provider: str, reason: str) -> RedirectResponse:
+def _request_public_origin(request: Request) -> str | None:
+    host = (
+        request.headers.get("x-forwarded-host")
+        or request.headers.get("host")
+        or request.url.netloc
+        or ""
+    ).split(",")[0].strip()
+    if not host:
+        return None
+    hostname = host.split(":")[0].lower()
+    if hostname in {"localhost", "127.0.0.1", "testserver"}:
+        return None
+    proto = (
+        request.headers.get("x-forwarded-proto")
+        or request.url.scheme
+        or "https"
+    ).split(",")[0].strip()
+    return f"{proto}://{host}".rstrip("/")
+
+
+def _resolve_oauth_redirect_uri(request: Request, configured_uri: str, provider: str) -> str:
+    if configured_uri and not _is_localhost_url(configured_uri):
+        return configured_uri
+    origin = _request_public_origin(request)
+    if origin:
+        return f"{origin}{settings.API_V1_PREFIX}/auth/oauth/{provider}/callback"
+    return configured_uri
+
+
+def _resolve_frontend_redirect(request: Request, configured_url: str, fallback_path: str) -> str:
+    if configured_url and not _is_localhost_url(configured_url):
+        return configured_url
+    origin = _request_public_origin(request)
+    if origin:
+        return f"{origin}/{fallback_path.lstrip('/')}"
+    return configured_url
+
+
+def _oauth_error_redirect(provider: str, reason: str, request: Request | None = None) -> RedirectResponse:
     params = urlencode({"error": reason, "provider": provider})
+    login_url = (
+        _resolve_frontend_redirect(request, settings.FRONTEND_LOGIN_URL, "login.html")
+        if request is not None
+        else settings.FRONTEND_LOGIN_URL
+    )
     redirect = RedirectResponse(
-        url=f"{settings.FRONTEND_LOGIN_URL}?{params}",
+        url=f"{login_url}?{params}",
         status_code=status.HTTP_302_FOUND,
     )
     redirect.delete_cookie(key=settings.OAUTH_STATE_COOKIE_NAME, path="/")
@@ -174,8 +223,13 @@ def request_phone_otp(
     include_dev_code = (
         settings.OTP_DEBUG_RETURN_CODE and settings.ENVIRONMENT != "production"
     )
+    otp_message = (
+        "OTP generated. Configure an SMS provider or enable OTP_DEBUG_RETURN_CODE for staging demos."
+        if IS_VERCEL and not include_dev_code
+        else "OTP generated. Check server logs or dev banner for your verification code."
+    )
     return PhoneOTPResponse(
-        message="OTP generated. Check server console logs in dev mode.",
+        message=otp_message,
         phone_number=norm_phone,
         expires_in_seconds=expires_in,
         delivery_channel=settings.SMS_PROVIDER,
@@ -202,15 +256,16 @@ def verify_phone_otp(
 
 
 @router.get("/oauth/google/login")
-def google_oauth_login() -> RedirectResponse:
+def google_oauth_login(request: Request) -> RedirectResponse:
     if not settings.google_oauth_enabled:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
         )
     state, nonce = create_oauth_state_token("google")
+    redirect_uri = _resolve_oauth_redirect_uri(request, settings.GOOGLE_REDIRECT_URI, "google")
     redirect = RedirectResponse(
-        url=build_google_authorize_url(state),
+        url=build_google_authorize_url(state, redirect_uri=redirect_uri),
         status_code=status.HTTP_302_FOUND,
     )
     redirect.set_cookie(
@@ -234,23 +289,25 @@ async def google_oauth_callback(
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     if error:
-        return _oauth_error_redirect("google", "access_denied")
+        return _oauth_error_redirect("google", "access_denied", request=request)
     cookie_nonce = request.cookies.get(settings.OAUTH_STATE_COOKIE_NAME)
     if not code or not verify_oauth_state_token(state, cookie_nonce, "google"):
-        return _oauth_error_redirect("google", "invalid_state")
+        return _oauth_error_redirect("google", "invalid_state", request=request)
     if not settings.google_oauth_enabled:
-        return _oauth_error_redirect("google", "provider_not_configured")
+        return _oauth_error_redirect("google", "provider_not_configured", request=request)
 
+    redirect_uri = _resolve_oauth_redirect_uri(request, settings.GOOGLE_REDIRECT_URI, "google")
     try:
-        profile = await fetch_google_profile(code)
+        profile = await fetch_google_profile(code, redirect_uri=redirect_uri)
     except OAuthError as exc:
         logger.warning("Google OAuth error: %s", exc)
-        return _oauth_error_redirect("google", "oauth_failed")
+        return _oauth_error_redirect("google", "oauth_failed", request=request)
 
     user = get_or_create_oauth_user(db, profile)
     token, max_age = create_access_token(subject=user.id)
+    success_url = _resolve_frontend_redirect(request, settings.FRONTEND_SUCCESS_REDIRECT, "home.html")
     redirect = RedirectResponse(
-        url=settings.FRONTEND_SUCCESS_REDIRECT,
+        url=success_url,
         status_code=status.HTTP_302_FOUND,
     )
     redirect.delete_cookie(key=settings.OAUTH_STATE_COOKIE_NAME, path="/")
@@ -259,15 +316,16 @@ async def google_oauth_callback(
 
 
 @router.get("/oauth/github/login")
-def github_oauth_login() -> RedirectResponse:
+def github_oauth_login(request: Request) -> RedirectResponse:
     if not settings.github_oauth_enabled:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="GitHub OAuth is not configured. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET.",
         )
     state, nonce = create_oauth_state_token("github")
+    redirect_uri = _resolve_oauth_redirect_uri(request, settings.GITHUB_REDIRECT_URI, "github")
     redirect = RedirectResponse(
-        url=build_github_authorize_url(state),
+        url=build_github_authorize_url(state, redirect_uri=redirect_uri),
         status_code=status.HTTP_302_FOUND,
     )
     redirect.set_cookie(
@@ -291,23 +349,25 @@ async def github_oauth_callback(
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     if error:
-        return _oauth_error_redirect("github", "access_denied")
+        return _oauth_error_redirect("github", "access_denied", request=request)
     cookie_nonce = request.cookies.get(settings.OAUTH_STATE_COOKIE_NAME)
     if not code or not verify_oauth_state_token(state, cookie_nonce, "github"):
-        return _oauth_error_redirect("github", "invalid_state")
+        return _oauth_error_redirect("github", "invalid_state", request=request)
     if not settings.github_oauth_enabled:
-        return _oauth_error_redirect("github", "provider_not_configured")
+        return _oauth_error_redirect("github", "provider_not_configured", request=request)
 
+    redirect_uri = _resolve_oauth_redirect_uri(request, settings.GITHUB_REDIRECT_URI, "github")
     try:
-        profile = await fetch_github_profile(code)
+        profile = await fetch_github_profile(code, redirect_uri=redirect_uri)
     except OAuthError as exc:
         logger.warning("GitHub OAuth error: %s", exc)
-        return _oauth_error_redirect("github", "oauth_failed")
+        return _oauth_error_redirect("github", "oauth_failed", request=request)
 
     user = get_or_create_oauth_user(db, profile)
     token, max_age = create_access_token(subject=user.id)
+    success_url = _resolve_frontend_redirect(request, settings.FRONTEND_SUCCESS_REDIRECT, "home.html")
     redirect = RedirectResponse(
-        url=settings.FRONTEND_SUCCESS_REDIRECT,
+        url=success_url,
         status_code=status.HTTP_302_FOUND,
     )
     redirect.delete_cookie(key=settings.OAUTH_STATE_COOKIE_NAME, path="/")
@@ -345,16 +405,12 @@ def change_password(
 
 
 @router.delete("/account", response_model=MessageResponse)
-def delete_account(
+async def delete_account(
     response: Response,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> MessageResponse:
-    from pathlib import Path
-
-    from app.core.storage import resolve_stored_file
-
-    # Delete user's meetings, tasks, and stored audio files cleanly
+    # Delete user's meetings, tasks, and stored audio files (both local & Supabase Storage)
     user_meetings = db.query(Meeting).filter(Meeting.user_id == current_user.id).all()
     for mtg in user_meetings:
         if mtg.audio_filename:
@@ -364,18 +420,24 @@ def delete_account(
                     audio_path.unlink()
                 except OSError:
                     pass
+            if is_supabase_storage_configured():
+                await delete_from_supabase_storage(f"meetings/{Path(mtg.audio_filename).name}")
         db.query(Task).filter(Task.meeting_id == mtg.id).delete()
         db.delete(mtg)
 
-    # Delete avatar file if stored locally
-    if current_user.avatar_url and "/avatar/" in current_user.avatar_url:
-        av_name = Path(current_user.avatar_url.split("/avatar/")[-1]).name
-        av_path = resolve_stored_file(av_name, settings.UPLOAD_DIR, subdir="avatars")
-        if av_path and av_path.exists():
-            try:
-                av_path.unlink()
-            except OSError:
-                pass
+    # Delete avatar file if stored locally or in Supabase Storage
+    if current_user.avatar_url:
+        if "/avatar/" in current_user.avatar_url:
+            av_name = Path(current_user.avatar_url.split("/avatar/")[-1]).name
+            av_path = resolve_stored_file(av_name, settings.UPLOAD_DIR, subdir="avatars")
+            if av_path and av_path.exists():
+                try:
+                    av_path.unlink()
+                except OSError:
+                    pass
+        elif "/avatars/" in current_user.avatar_url and is_supabase_storage_configured():
+            av_name = Path(current_user.avatar_url.split("/avatars/")[-1].split("?")[0]).name
+            await delete_from_supabase_storage(f"avatars/{av_name}")
 
     db.query(Task).filter(Task.user_id == current_user.id).delete()
     db.query(UserSettings).filter(UserSettings.user_id == current_user.id).delete()

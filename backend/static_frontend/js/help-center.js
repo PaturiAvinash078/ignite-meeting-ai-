@@ -542,27 +542,54 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (statusBtn) {
-    statusBtn.addEventListener("click", () => {
+    statusBtn.addEventListener("click", async () => {
+      let dbLabel = "Checking...";
+      let storageLabel = "Operational";
+      let aiLabel = "Operational";
+      let headline = "All Clario AI Services Operational";
+
+      if (window.ClarioAPI) {
+        try {
+          const health = await window.ClarioAPI.apiFetch("/health", { method: "GET" });
+          const db = health?.database || {};
+          const st = health?.storage || {};
+          const ai = health?.ai || {};
+          dbLabel = db.connected
+            ? `${(db.driver || "database").toUpperCase()} Connected${db.persistent ? " (Persistent)" : " (Ephemeral)"}`
+            : "Database Disconnected";
+          storageLabel = st.provider === "supabase" ? "Supabase Cloud Storage" : "Serverless / Local Storage";
+          aiLabel = ai.provider || "Operational";
+          if (health?.status !== "ok") {
+            headline = "Clario AI Service Degraded";
+          }
+        } catch {
+          dbLabel = "Unable to reach health endpoint";
+          headline = "Status Check Unavailable";
+        }
+      } else {
+        dbLabel = "Operational";
+      }
+
       openModal({
         category: "System Status",
-        title: "All Clario AI Services Operational",
+        title: headline,
         bodyHtml: `
           <p>Real-time service availability across core Clario AI components:</p>
           <ul class="status-list">
             <li class="status-row">
-              <span>Live Recording &amp; Audio Upload</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
+              <span>Database Service</span>
+              <span class="status-badge-ok"><span class="status-dot"></span> ${dbLabel}</span>
+            </li>
+            <li class="status-row">
+              <span>Media &amp; File Storage</span>
+              <span class="status-badge-ok"><span class="status-dot"></span> ${storageLabel}</span>
             </li>
             <li class="status-row">
               <span>AI Transcription &amp; Summarization</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
+              <span class="status-badge-ok"><span class="status-dot"></span> ${aiLabel}</span>
             </li>
             <li class="status-row">
-              <span>Task Extraction &amp; Kanban Sync</span>
-              <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
-            </li>
-            <li class="status-row">
-              <span>Analytics &amp; Export Services</span>
+              <span>Tasks, Analytics &amp; Export API</span>
               <span class="status-badge-ok"><span class="status-dot"></span> Operational</span>
             </li>
           </ul>
