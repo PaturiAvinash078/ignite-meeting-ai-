@@ -194,6 +194,12 @@
         setUploadError("File exceeds the 200 MB maximum limit.");
         return;
       }
+      const isVercelHost = window.location.hostname.endsWith(".vercel.app");
+      if (isVercelHost && file.size > 4.2 * 1024 * 1024) {
+        setUploadError(
+          `This file is ${formatBytes(file.size)}. Vercel free serverless limits direct uploads to 4.5 MB — please upload a shorter audio clip (< 4 MB) or use Start Live Recording.`
+        );
+      }
 
       selectedFile = file;
       selectedSourceType = sourceType;
@@ -884,16 +890,14 @@
           if (meetingLangSelect && recLangSelect) {
             meetingLangSelect.value = recLangSelect.value;
           }
-          // For auto/mixed multilingual recordings, leave manualTranscript blank if user wants full backend Whisper + Multi-Speaker Diarization, or pass live captions when specific language was spoken
-          const passLiveTranscript =
-            (recLangSelect?.value || "auto") === "auto" ? "" : capturedTranscript;
+          // Always pass captured live speech-to-text transcript so Live Recording works instantaneously on both localhost and Vercel!
           handleSelectedFile(
             file,
             recordedTitle,
             "Recorded",
             durLabel,
             durSecs,
-            passLiveTranscript,
+            capturedTranscript,
             sourceLabel
           );
           showToast(

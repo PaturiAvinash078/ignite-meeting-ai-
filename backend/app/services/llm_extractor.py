@@ -682,8 +682,9 @@ async def _try_groq_whisper_transcribe(
     file_path: Path,
     default_speaker: str = "Speaker 1",
     speaker_id_enabled: bool = True,
-) -> tuple[list[dict[str, Any]], int] | None:
-    """Optional free-tier Groq Whisper cloud speech-to-text."""
+    language: str = "auto",
+) -> tuple[list[dict[str, Any]], int, str] | None:
+    """Optional free-tier Groq Whisper Large V3 Turbo cloud speech-to-text (English/Telugu/Hindi/Mixed)."""
     api_key = settings.GROQ_API_KEY.strip()
     if not api_key or not file_path.exists():
         return None
@@ -694,12 +695,20 @@ async def _try_groq_whisper_transcribe(
     mime_type, _ = mimetypes.guess_type(str(file_path))
     mime_type = mime_type or "audio/mpeg"
     speaker_label = (default_speaker or "Speaker 1") if speaker_id_enabled else "Participant"
+    form_data: dict[str, str] = {
+        "model": settings.GROQ_WHISPER_MODEL,
+        "response_format": "verbose_json",
+        "prompt": "Meeting conversation spoken in English, Telugu (తెలుగు), and Hindi (हिन्दी).",
+    }
+    if language in {"en", "te", "hi"}:
+        form_data["language"] = language
+
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
             resp = await client.post(
                 "https://api.groq.com/openai/v1/audio/transcriptions",
                 headers={"Authorization": f"Bearer {api_key}"},
-                data={"model": settings.GROQ_WHISPER_MODEL, "response_format": "verbose_json"},
+                data=form_data,
                 files={"file": (file_path.name, file_bytes, mime_type)},
             )
             resp.raise_for_status()
@@ -719,11 +728,12 @@ async def _try_groq_whisper_transcribe(
                         }
                     )
             dur = max(1, int(round(float(data.get("duration") or 0))))
+            det_lang = str(data.get("language") or language or "en")
             if parsed:
-                return parsed, dur
+                return parsed, dur, det_lang
             raw = str(data.get("text", "")).strip()
             if raw:
-                return parse_text_transcript(raw, speaker_id_enabled, default_speaker), dur
+                return parse_text_transcript(raw, speaker_id_enabled, default_speaker), dur, det_lang
             return None
     except Exception as exc:
         logger.warning("Groq Whisper transcription failed (%s).", exc)
@@ -924,9 +934,10 @@ async def analyze_meeting_media(
             file_path,
             default_speaker="Speaker 1",
             speaker_id_enabled=speaker_id,
+            language=language,
         )
         if groq_res:
-            segments, detected_duration_sec = groq_res
+            segments, detected_duration_sec, whisper_lang = groq_res
             engine = "groq-whisper"
         else:
             local_res = await asyncio.to_thread(
