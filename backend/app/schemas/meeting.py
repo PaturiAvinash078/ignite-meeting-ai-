@@ -31,10 +31,15 @@ class MeetingCreateRequest(BaseModel):
     reminderMinutes: int = 10
     status: str = "Completed"
     audioFilename: str | None = None
+    language: str = "en"
+    languageLabel: str = "English"
     summary: str = ""
     summaryText: str = ""
+    summaryPoints: list[dict[str, Any]] = Field(default_factory=list)
     discussionPoints: list[dict[str, Any]] = Field(default_factory=list)
     decisions: list[dict[str, Any]] = Field(default_factory=list)
+    aiSuggestedDecisions: list[dict[str, Any]] = Field(default_factory=list)
+    suggestedTasks: list[dict[str, Any]] = Field(default_factory=list)
     tasks: list[TaskPayload] = Field(default_factory=list)
     transcript: list[dict[str, Any]] = Field(default_factory=list)
 
@@ -43,6 +48,11 @@ class MeetingUpdateRequest(BaseModel):
     title: str | None = None
     summary: str | None = None
     summaryText: str | None = None
+    summaryPoints: list[dict[str, Any]] | None = None
+    discussionPoints: list[dict[str, Any]] | None = None
+    decisions: list[dict[str, Any]] | None = None
+    aiSuggestedDecisions: list[dict[str, Any]] | None = None
+    suggestedTasks: list[dict[str, Any]] | None = None
     status: str | None = None
     notified: bool | None = None
     agenda: str | None = None

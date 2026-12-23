@@ -39,12 +39,18 @@ class Meeting(Base):
 
     status: Mapped[str] = mapped_column(String(32), default="Completed", nullable=False)
     audio_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    language: Mapped[str] = mapped_column(String(32), default="en", nullable=False)
+    language_label: Mapped[str] = mapped_column(String(80), default="English", nullable=False)
 
     summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
     summary_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    summary_points_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     discussion_points_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     decisions_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    ai_decisions_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    suggested_tasks_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     transcript_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    english_translation_json: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, nullable=False

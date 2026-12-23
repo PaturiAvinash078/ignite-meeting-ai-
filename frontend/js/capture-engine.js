@@ -64,6 +64,7 @@
     const selectedFileName = document.getElementById("selectedFileName");
     const selectedFileMeta = document.getElementById("selectedFileMeta");
     const meetingTitleInput = document.getElementById("meetingTitleInput");
+    const meetingLangSelect = document.getElementById("meetingLangSelect");
     const localMediaPreviewWrap = document.getElementById("localMediaPreviewWrap");
     const manualTranscriptInput = document.getElementById("manualTranscriptInput");
     const dictateTranscriptBtn = document.getElementById("dictateTranscriptBtn");
@@ -92,6 +93,12 @@
     let modalDictationRec = null;
 
     const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+    const resolveBrowserSpeechLang = (code) => {
+      if (code === "te") return "te-IN";
+      if (code === "hi") return "hi-IN";
+      return "en-IN";
+    };
 
     const stopModalDictation = () => {
       if (modalDictationRec) {
@@ -306,7 +313,7 @@
             const rec = new SpeechRecClass();
             rec.continuous = true;
             rec.interimResults = false;
-            rec.lang = "en-US";
+            rec.lang = resolveBrowserSpeechLang(meetingLangSelect?.value || "auto");
             rec.onresult = (ev) => {
               const speaker = getSpeakerName();
               for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -370,9 +377,10 @@
       setUploadError("");
       const title = meetingTitleInput.value.trim() || selectedFile.name;
       const liveTranscript = manualTranscriptInput ? manualTranscriptInput.value.trim() : "";
+      const selectedLanguage = meetingLangSelect ? meetingLangSelect.value : "auto";
 
-      importModalTitle.textContent = "Summarizing Meeting";
-      importModalSubtitle.textContent = `Uploading & analyzing "${title}" on Clario backend...`;
+      importModalTitle.textContent = "Processing Meeting";
+      importModalSubtitle.textContent = `Transcribing (${selectedLanguage.toUpperCase()}) & detecting speakers for "${title}"...`;
       showImportStep("processing");
       [procStep1, procStep2, procStep3].forEach((el) => el?.classList.remove("is-active", "is-done"));
 
@@ -390,6 +398,7 @@
           duration: selectedDurationLabel,
           durationSeconds: selectedDurationSeconds,
           liveTranscript,
+          language: selectedLanguage,
         });
 
         procStep2?.classList.replace("is-active", "is-done");
@@ -403,17 +412,20 @@
         fullDocContainer.hidden = false;
         toggleFullDocBtn.textContent = "Hide Text Preview";
 
-        importModalTitle.textContent = "Summary Generated";
+        const sugCount = (preview.suggestedTasks || []).length;
+        importModalTitle.textContent = "Meeting Processed";
         importModalSubtitle.textContent =
-          "Review the complete meeting text document below and click Confirm & Save to Meetings.";
+          sugCount > 0
+            ? `Transcript, summary, decisions & ${sugCount} suggested task(s) ready. Save to open Meeting Details and confirm/reject tasks.`
+            : "Review the complete meeting text document below and click Confirm & Save to Meetings.";
         showImportStep("preview");
       } catch (err) {
-        console.error("Clario summarize error:", err);
+        console.error("Clario process meeting error:", err);
         importModalTitle.textContent = "Import Recorded Meeting";
         importModalSubtitle.textContent =
-          "Fix the issue below and click Start Summarizing again.";
+          "Fix the issue below and click Process Meeting again.";
         showImportStep("upload");
-        setUploadError(err.message || "Failed to summarize meeting on backend.");
+        setUploadError(err.message || "Failed to process meeting on backend.");
       }
     });
 
@@ -448,7 +460,10 @@
         const saved = await Store.createMeeting(pendingDraftMeeting);
         if (onMeetingSaved) await onMeetingSaved();
         closeImportModal();
-        showToast(`Confirmed & saved "${saved.title}" to Meetings.`);
+        showToast(`Saved "${saved.title}" — opening Meeting Details...`);
+        setTimeout(() => {
+          window.location.href = `meeting-detail.html?id=${encodeURIComponent(saved.id)}`;
+        }, 550);
       } catch (err) {
         showToast(err.message || "Could not save meeting.");
       } finally {
@@ -464,6 +479,7 @@
     const floatingRecorder = document.getElementById("floatingRecorder");
     const recModeBtns = document.querySelectorAll(".rec-mode-btn");
     const recSourceSelect = document.getElementById("recSourceSelect");
+    const recLangSelect = document.getElementById("recLangSelect");
     const selectAreaBtn = document.getElementById("selectAreaBtn");
     const recTimerDisplay = document.getElementById("recTimerDisplay");
     const recStartBtn = document.getElementById("recStartBtn");
@@ -538,7 +554,7 @@
           const rec = new SpeechRecClass();
           rec.continuous = true;
           rec.interimResults = true;
-          rec.lang = "en-US";
+          rec.lang = resolveBrowserSpeechLang(recLangSelect?.value || "auto");
 
           rec.onresult = (ev) => {
             let interim = "";
@@ -865,13 +881,19 @@
           }
 
           openImportModal();
+          if (meetingLangSelect && recLangSelect) {
+            meetingLangSelect.value = recLangSelect.value;
+          }
+          // For auto/mixed multilingual recordings, leave manualTranscript blank if user wants full backend Whisper + Multi-Speaker Diarization, or pass live captions when specific language was spoken
+          const passLiveTranscript =
+            (recLangSelect?.value || "auto") === "auto" ? "" : capturedTranscript;
           handleSelectedFile(
             file,
             recordedTitle,
             "Recorded",
             durLabel,
             durSecs,
-            capturedTranscript,
+            passLiveTranscript,
             sourceLabel
           );
           showToast(

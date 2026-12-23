@@ -177,11 +177,48 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="meta-micro-tag">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
           </div>
         </div>
-        <span class="status-pill-badge ${statusCls}">${mtg.status}</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" class="meeting-card-rename-btn" title="Rename meeting or uploaded audio/video">Rename</button>
+          <button type="button" class="meeting-card-delete-btn" title="Delete this meeting permanently">Delete</button>
+          <span class="status-pill-badge ${statusCls}">${mtg.status}</span>
+        </div>
       `;
 
       row.querySelector("h3").textContent = mtg.title;
       row.querySelector("p").textContent = `${mtg.dateLabel} • ${mtg.duration}`;
+
+      row.querySelector(".meeting-card-rename-btn").addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const nextName = window.prompt("Edit meeting / uploaded audio name:", mtg.title);
+        if (nextName === null) return;
+        const trimmed = nextName.trim();
+        if (!trimmed) {
+          showToast("Meeting name cannot be empty.");
+          return;
+        }
+        try {
+          await Store.updateMeeting(mtg.id, { title: trimmed });
+          await refreshMeetings();
+          showToast(`Renamed to "${trimmed}".`);
+        } catch (err) {
+          showToast(err.message || "Could not rename meeting.");
+        }
+      });
+
+      row.querySelector(".meeting-card-delete-btn").addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const ok = window.confirm(
+          `Delete "${mtg.title}" permanently?\n\nThis will also remove its summary, transcript, audio file, and associated tasks.`
+        );
+        if (!ok) return;
+        try {
+          await Store.deleteMeeting(mtg.id);
+          await refreshMeetings();
+          showToast(`Deleted "${mtg.title}".`);
+        } catch (err) {
+          showToast(err.message || "Could not delete meeting.");
+        }
+      });
 
       const openDetail = () => {
         window.location.href = `meeting-detail.html?id=${encodeURIComponent(mtg.id)}`;

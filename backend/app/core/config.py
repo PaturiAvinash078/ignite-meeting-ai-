@@ -74,7 +74,13 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
 
-    # Optional AI Engines (Gemini multimodal & Groq Whisper for live audio/video transcription)
+    # Primary Speech-to-Text & AI Summarization: STT.ai API (Whisper Large V3 Turbo)
+    STT_API_KEY: str = ""
+    STT_API_BASE_URL: str = "https://api.stt.ai"
+    STT_MODEL: str = "large-v3-turbo"
+
+    # Optional Fallback AI Engines (Local offline multilingual faster-whisper + Gemini & Groq Whisper)
+    WHISPER_MODEL: str = "small"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
     GROQ_API_KEY: str = ""

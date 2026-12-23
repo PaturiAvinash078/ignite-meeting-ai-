@@ -183,6 +183,8 @@ def test_upload_summarize_past_schedule_and_avatar(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "STT_API_KEY", "")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
 
     signup = client.post(
         "/api/v1/auth/signup",
@@ -221,7 +223,8 @@ def test_upload_summarize_past_schedule_and_avatar(
     preview_data = prev.json()
     assert preview_data["title"] == "Morning Standup"
     assert preview_data["audioFilename"]
-    assert len(preview_data["tasks"]) >= 1
+    assert len(preview_data["suggestedTasks"]) >= 1
+    assert preview_data["tasks"] == []
     assert "CLARIO AI" in preview_data["summaryText"]
 
     saved = client.post("/api/v1/meetings", headers=headers, json=preview_data)
@@ -229,29 +232,17 @@ def test_upload_summarize_past_schedule_and_avatar(
     saved_id = saved.json()["id"]
     assert client.get(f"/api/v1/meetings/{saved_id}/audio").status_code == 200
 
-    # 2b. Binary MP3 Import Audio upload -> preview-summarize -> confirm save -> audio streaming
+    # 2b. Un-transcribable dummy MP3 without STT_API_KEY must NOT return fake transcription (422)
     fake_mp3 = b"ID3\x03\x00\x00\x00\x00\x00\x21" + b"\xff\xfb\x90\x00" * 64
-    mp3_prev = client.post(
+    bad_mp3 = client.post(
         "/api/v1/meetings/preview-summarize",
         headers=headers,
-        files={"file": ("WhatsApp_Audio.mp3", fake_mp3, "audio/mpeg")},
-        data={
-            "title": "WhatsApp Audio Sync",
-            "source_type": "Uploaded",
-            "duration": "03:20",
-            "duration_seconds": "200",
-        },
+        files={"file": ("silent.mp3", fake_mp3, "audio/mpeg")},
+        data={"title": "Empty Audio", "source_type": "Uploaded"},
     )
-    assert mp3_prev.status_code == 200
-    mp3_data = mp3_prev.json()
-    assert mp3_data["format"] == "MP3"
-    assert mp3_data["duration"] == "03:20"
-    assert mp3_data["audioFilename"].endswith("_WhatsApp_Audio.mp3")
-    mp3_saved = client.post("/api/v1/meetings", headers=headers, json=mp3_data)
-    assert mp3_saved.status_code == 201
-    assert client.get(f"/api/v1/meetings/{mp3_saved.json()['id']}/audio").status_code == 200
+    assert bad_mp3.status_code == 422
 
-    # 2c. Live Recording (.webm + real-time live_transcript) -> real decisions, tasks & summary
+    # 2c. Live Recording (.webm + real-time live_transcript) -> real decisions, suggestedTasks & summary
     fake_webm = b"\x1a\x45\xdf\xa3" + b"\x00" * 256
     live_prev = client.post(
         "/api/v1/meetings/preview-summarize",
@@ -266,19 +257,41 @@ def test_upload_summarize_past_schedule_and_avatar(
             "live_transcript": (
                 "[00:05] Avinash: We decided to finalize the Clario AI live demo today.\n"
                 "[00:22] Priya: I will deploy the FastAPI server urgently today.\n"
-                "[00:40] Rahul: Please prepare the final pitch deck by tomorrow."
+                "[00:40] Speaker 1: We need to prepare the final pitch deck by tomorrow."
             ),
         },
     )
     assert live_prev.status_code == 200
     live_data = live_prev.json()
     assert live_data["transcriptionEngine"] == "live-speech"
-    assert len(live_data["decisions"]) >= 1
-    assert len(live_data["tasks"]) >= 2
-    assert any(t["priority"] == "Urgent" for t in live_data["tasks"])
+    assert len(live_data["summaryPoints"]) >= 1
+    assert len(live_data["discussionPoints"]) >= 1
+    assert len(live_data["aiSuggestedDecisions"]) >= 1
+    assert live_data["decisions"] == []
+    assert len(live_data["suggestedTasks"]) >= 2
+    # Priya's explicit "I will..." assigns to Priya; unclear "We need to..." stays Unassigned!
+    assert any(t["assignee"] == "Priya" for t in live_data["suggestedTasks"])
+    assert any(t["assignee"] == "Unassigned" for t in live_data["suggestedTasks"])
     live_saved = client.post("/api/v1/meetings", headers=headers, json=live_data)
     assert live_saved.status_code == 201
-    assert len(live_saved.json()["tasks"]) >= 2
+    live_id = live_saved.json()["id"]
+    assert len(live_saved.json()["suggestedTasks"]) >= 2
+
+    # 2d. Edit meeting/audio name + write manual Important Decision
+    renamed = client.patch(
+        f"/api/v1/meetings/{live_id}",
+        headers=headers,
+        json={
+            "title": "Renamed Hackathon Final Sync",
+            "decisions": [
+                {"text": "Launch beta on Friday", "owner": "Avinash", "time": "00:05", "seconds": 5}
+            ],
+        },
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["title"] == "Renamed Hackathon Final Sync"
+    assert len(renamed.json()["decisions"]) == 1
+    assert renamed.json()["decisions"][0]["text"] == "Launch beta on Friday"
 
     # 3. Profile avatar upload + fetch + delete
     fake_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
@@ -334,3 +347,237 @@ def test_upload_summarize_past_schedule_and_avatar(
         "/api/v1/auth/login",
         json={"identifier": "freshuser@example.com", "password": "FreshUser1!"},
     ).status_code == 401
+
+
+def test_stt_ai_api_integration_and_error_handling(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "STT_API_KEY", "test-stt-secret-key")
+    monkeypatch.setattr(settings, "STT_API_BASE_URL", "https://api.stt.ai")
+    monkeypatch.setattr(settings, "STT_MODEL", "large-v3-turbo")
+
+    signup = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "SttTester",
+            "email": "stttester@example.com",
+            "password": "StrongPassword1!",
+        },
+    )
+    assert signup.status_code == 201
+    headers = {"Authorization": f"Bearer {signup.json()['access_token']}"}
+
+    # Verify /stt-status never exposes the secret API key
+    st_resp = client.get("/api/v1/meetings/stt-status")
+    assert st_resp.status_code == 200
+    assert st_resp.json()["sttAiConfigured"] is True
+    assert "test-stt-secret-key" not in st_resp.text
+
+    captured_calls: list[dict] = []
+
+    async def fake_post(self, url, **kwargs):
+        captured_calls.append({"url": url, "headers": kwargs.get("headers"), "data": kwargs.get("data"), "json": kwargs.get("json")})
+        req = httpx.Request("POST", url)
+        if url.endswith("/v1/transcribe"):
+            return httpx.Response(
+                200,
+                request=req,
+                json={
+                    "text": "We agreed to launch on Friday. Rahul will test the mobile layout tomorrow. We need to update the documentation.",
+                    "language": "en",
+                    "duration": 64.0,
+                    "no_speech": False,
+                    "segments": [
+                        {"id": 0, "start": 4.0, "end": 18.0, "text": "We agreed to launch on Friday."},
+                        {"id": 1, "start": 20.0, "end": 40.0, "text": "Rahul will test the mobile layout tomorrow."},
+                        {"id": 2, "start": 42.0, "end": 62.0, "text": "We need to update the documentation."},
+                    ],
+                },
+            )
+        if url.endswith("/v1/summarize"):
+            return httpx.Response(
+                200,
+                request=req,
+                json={
+                    "summary": "Team aligned on Friday launch, assigned mobile layout testing to Rahul, and noted documentation updates.",
+                    "style": "brief",
+                    "tokens_used": 95,
+                },
+            )
+        return httpx.Response(404, request=req)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+    # 1. Upload MP3 -> STT.ai /v1/transcribe (large-v3-turbo) -> STT.ai /v1/summarize
+    res = client.post(
+        "/api/v1/meetings/preview-summarize",
+        headers=headers,
+        files={"file": ("sprint-sync.mp3", b"ID3-real-mp3-payload", "audio/mpeg")},
+        data={"title": "Sprint Sync", "source_type": "Uploaded"},
+    )
+    assert res.status_code == 200
+    payload = res.json()
+    assert payload["transcriptionEngine"] == "stt.ai"
+    assert "Friday launch" in payload["summary"]
+    assert len(payload["transcript"]) == 3
+    assert len(payload["suggestedTasks"]) >= 2
+    assert any(t["assignee"] == "Rahul" for t in payload["suggestedTasks"])
+    assert any(t["assignee"] == "Unassigned" for t in payload["suggestedTasks"])
+    assert payload["tasks"] == []
+
+    # Verify exact STT.ai auth header and model parameter
+    assert captured_calls[0]["url"] == "https://api.stt.ai/v1/transcribe"
+    assert captured_calls[0]["headers"]["Authorization"] == "Bearer test-stt-secret-key"
+    assert captured_calls[0]["data"]["model"] == "large-v3-turbo"
+    assert captured_calls[1]["url"] == "https://api.stt.ai/v1/summarize"
+    assert captured_calls[1]["headers"]["Authorization"] == "Bearer test-stt-secret-key"
+    assert captured_calls[1]["json"]["style"] == "brief"
+
+    # 2. Save meeting, confirm 1 suggested task into Tasks, reject the rest
+    saved = client.post("/api/v1/meetings", headers=headers, json=payload)
+    assert saved.status_code == 201
+    mtg_id = saved.json()["id"]
+    first_sug = saved.json()["suggestedTasks"][0]
+
+    confirmed = client.post(
+        "/api/v1/tasks",
+        headers=headers,
+        json={
+            "meetingId": mtg_id,
+            "title": first_sug["title"],
+            "assignee": first_sug["assignee"],
+            "priority": first_sug["priority"],
+            "status": "Pending",
+            "dueIso": first_sug["dueIso"],
+        },
+    )
+    assert confirmed.status_code == 201
+    assert len(client.get("/api/v1/tasks", headers=headers).json()) == 1
+
+    # 3. Free usage limit (429) must return clear 429 error — never fake transcription
+    async def fake_rate_limit(self, url, **kwargs):
+        return httpx.Response(
+            429,
+            request=httpx.Request("POST", url),
+            json={"message": "Free tier minute limit reached."},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_rate_limit)
+    rl_res = client.post(
+        "/api/v1/meetings/preview-summarize",
+        headers=headers,
+        files={"file": ("clip.wav", b"RIFF-wav-bytes", "audio/wav")},
+        data={"title": "Quota Test"},
+    )
+    assert rl_res.status_code == 429
+    assert "Free tier" in rl_res.json()["detail"]
+
+    # 4. STT.ai no_speech: true must return 422 error — never fake transcription
+    async def fake_no_speech(self, url, **kwargs):
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"text": "", "segments": [], "no_speech": True, "message": "No speech detected."},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_no_speech)
+    ns_res = client.post(
+        "/api/v1/meetings/preview-summarize",
+        headers=headers,
+        files={"file": ("quiet.m4a", b"ftypM4A-bytes", "audio/mp4")},
+        data={"title": "Silent Audio"},
+    )
+    assert ns_res.status_code == 422
+    assert "No speech detected" in ns_res.json()["detail"]
+
+
+def test_multilingual_diarization_and_english_translation(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import numpy as np
+
+    from app.services.diarizer import assign_speakers_by_voice, preprocess_noisy_audio
+    from app.services import translator as translator_mod
+
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "STT_API_KEY", "")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+
+    # 1. Verify noise preprocessing & 2-speaker acoustic diarizer assign Speaker 1 & Speaker 2
+    sr = 16000
+    t = np.linspace(0, 2.0, sr * 2, endpoint=False, dtype=np.float32)
+    # Speaker A (deep 115Hz voice + 50Hz AC hum noise) vs Speaker B (higher 245Hz voice + harmonics)
+    hum = 0.04 * np.sin(2 * np.pi * 50 * t)
+    voice_a = (0.3 * np.sin(2 * np.pi * 115 * t) + 0.15 * np.sin(2 * np.pi * 230 * t) + hum).astype(np.float32)
+    voice_b = (0.3 * np.sin(2 * np.pi * 245 * t) + 0.2 * np.sin(2 * np.pi * 735 * t) + 0.15 * np.sin(2 * np.pi * 1470 * t) + hum).astype(np.float32)
+    combined = np.concatenate([voice_a, voice_b, voice_a])
+    cleaned = preprocess_noisy_audio(combined)
+    assert cleaned.shape == combined.shape
+
+    segs = [
+        {"time": "00:00", "seconds": 0, "_start": 0.0, "_end": 2.0, "speaker": "Speaker 1", "text": "Hello"},
+        {"time": "00:02", "seconds": 2, "_start": 2.0, "_end": 4.0, "speaker": "Speaker 1", "text": "నమస్కారం"},
+        {"time": "00:04", "seconds": 4, "_start": 4.0, "_end": 6.0, "speaker": "Speaker 1", "text": "धन्यवाद"},
+    ]
+    assign_speakers_by_voice(cleaned, segs, sr=sr, max_speakers=4)
+    assert segs[0]["speaker"] == "Speaker 1"
+    assert segs[1]["speaker"] == "Speaker 2"
+    assert segs[2]["speaker"] == "Speaker 1"
+
+    # 2. Verify Telugu + Hindi + English mixed meeting preserves native script & translates to English
+    signup = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "MultiUser",
+            "email": "multi@example.com",
+            "password": "StrongPassword1!",
+        },
+    )
+    assert signup.status_code == 201
+    headers = {"Authorization": f"Bearer {signup.json()['access_token']}"}
+
+    mixed_transcript = (
+        "[00:04] Speaker 1: మనం ఈ ప్రాజెక్ట్ డెమో రేపు పూర్తి చేయాలని నిర్ణయించాము.\n"
+        "[00:18] Speaker 2: हां, हम आज बैकएंड टेस्टिंग पूरी करेंगे और कल रिपोर्ट भेजेंगे।\n"
+        "[00:35] Speaker 1: Let's finalize the Telugu and Hindi support today."
+    )
+    prev = client.post(
+        "/api/v1/meetings/preview-summarize",
+        headers=headers,
+        files={"file": ("mixed-sync.webm", b"\x1a\x45\xdf\xa3" + b"\x00" * 128, "audio/webm")},
+        data={
+            "title": "Multilingual Team Sync",
+            "source_type": "Recorded",
+            "language": "auto",
+            "live_transcript": mixed_transcript,
+        },
+    )
+    assert prev.status_code == 200
+    pdata = prev.json()
+    assert pdata["language"] == "mixed"
+    assert "Telugu" in pdata["languageLabel"] and "Hindi" in pdata["languageLabel"]
+    assert "Speaker 1" in pdata["participants"] and "Speaker 2" in pdata["participants"]
+    # Native Telugu/Hindi script is preserved in summary & summaryPoints
+    assert any("ప్రాజెక్ట్" in sp["point"] or "बैकएंड" in sp["point"] for sp in pdata["summaryPoints"])
+    assert len(pdata["suggestedTasks"]) >= 1
+
+    saved = client.post("/api/v1/meetings", headers=headers, json=pdata)
+    assert saved.status_code == 201
+    mtg_id = saved.json()["id"]
+
+    # 3. Verify POST /meetings/{id}/translate converts native meeting cleanly to English
+    async def fake_translate(texts: list[str]) -> list[str]:
+        return [f"EN: {t}" for t in texts]
+
+    monkeypatch.setattr(translator_mod, "translate_texts_to_english", fake_translate)
+    tr_resp = client.post(f"/api/v1/meetings/{mtg_id}/translate", headers=headers)
+    assert tr_resp.status_code == 200
+    en_tr = tr_resp.json()["englishTranslation"]
+    assert en_tr is not None
+    assert en_tr["summary"].startswith("EN: ")
+    assert len(en_tr["transcript"]) == 3
+    assert en_tr["transcript"][0]["speaker"] == "Speaker 1"
+    assert en_tr["transcript"][1]["speaker"] == "Speaker 2"

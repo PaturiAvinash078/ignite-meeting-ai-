@@ -871,3 +871,73 @@ html[data-theme="light"] .btn-mini-pill {
   border-color: rgba(0, 0, 0, 0.2);
   color: #111111;
 }
+
+/* Meeting Details Upgraded Controls in Light Mode */
+html[data-theme="light"] .btn-rename-mini {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.22);
+  color: #111111;
+}
+html[data-theme="light"] .title-edit-input,
+html[data-theme="light"] .decision-manual-form input,
+html[data-theme="light"] .direct-transcript-box {
+  background: #ffffff;
+  color: #111111;
+  border-color: rgba(0, 0, 0, 0.22);
+}
+html[data-theme="light"] .summary-point-card,
+html[data-theme="light"] .decision-manual-form,
+html[data-theme="light"] .ai-suggestion-row,
+html[data-theme="light"] .export-format-bar {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #1a1a1a;
+}
+html[data-theme="light"] .summary-point-card:hover {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: rgba(0, 0, 0, 0.35);
+}
+html[data-theme="light"] .summary-point-body,
+html[data-theme="light"] .bullet-points-list li,
+html[data-theme="light"] .ai-suggestion-row p {
+  color: #222222;
+}
+html[data-theme="light"] .bullet-points-list li strong,
+html[data-theme="light"] .export-format-bar strong {
+  color: #000000;
+}
+html[data-theme="light"] .listen-jump-chip {
+  background: #111111;
+  color: #ffffff;
+}
+html[data-theme="light"] .bullet-time-link,
+html[data-theme="light"] .decision-mini-btn {
+  border-color: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.05);
+  color: #111111;
+}
+html[data-theme="light"] .transcript-view-switch {
+  background: rgba(0, 0, 0, 0.08);
+}
+html[data-theme="light"] .transcript-view-btn {
+  color: #444444;
+}
+html[data-theme="light"] .transcript-view-btn.active {
+  background: #111111;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .sug-assignee-input {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border-color: rgba(0, 0, 0, 0.24) !important;
+}
+
+html[data-theme="light"] .btn-delete-meeting {
+  border-color: rgba(220, 38, 38, 0.45) !important;
+  color: #b91c1c !important;
+}
+html[data-theme="light"] .btn-delete-meeting:hover {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}

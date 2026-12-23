@@ -18,6 +18,8 @@ from app.models.task import Task
 from app.models.user import User
 from app.schemas.meeting import MeetingCreateRequest, MeetingUpdateRequest
 from app.services.llm_extractor import analyze_meeting_media, build_plain_text_report
+from app.services.stt_ai_service import STTApiError, is_stt_ai_configured
+from app.services.translator import translate_meeting_payload_to_english
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 
@@ -88,10 +90,16 @@ def serialize_meeting(meeting: Meeting) -> dict[str, Any]:
         "status": meeting.status,
         "audioFilename": meeting.audio_filename,
         "audioUrl": audio_url,
+        "language": getattr(meeting, "language", "en") or "en",
+        "languageLabel": getattr(meeting, "language_label", "English") or "English",
+        "englishTranslation": _safe_loads(getattr(meeting, "english_translation_json", ""), None),
         "summary": meeting.summary,
         "summaryText": meeting.summary_text,
+        "summaryPoints": _safe_loads(getattr(meeting, "summary_points_json", "[]"), []),
         "discussionPoints": _safe_loads(meeting.discussion_points_json, []),
         "decisions": _safe_loads(meeting.decisions_json, []),
+        "aiSuggestedDecisions": _safe_loads(getattr(meeting, "ai_decisions_json", "[]"), []),
+        "suggestedTasks": _safe_loads(getattr(meeting, "suggested_tasks_json", "[]"), []),
         "tasks": tasks_list,
         "transcript": _safe_loads(meeting.transcript_json, []),
     }
@@ -408,6 +416,16 @@ def list_meetings(
     return serialized
 
 
+@router.get("/stt-status")
+def get_stt_status() -> dict[str, Any]:
+    """Report active transcription engine status without ever exposing API keys."""
+    return {
+        "sttAiConfigured": is_stt_ai_configured(),
+        "model": settings.STT_MODEL,
+        "provider": "STT.ai (Whisper Large V3 Turbo)" if is_stt_ai_configured() else "Local Offline Whisper",
+    }
+
+
 @router.post("/preview-summarize")
 async def preview_summarize_meeting(
     file: UploadFile = File(...),
@@ -417,10 +435,11 @@ async def preview_summarize_meeting(
     duration: str = Form(default="00:00"),
     duration_seconds: int = Form(default=0),
     live_transcript: str = Form(default=""),
+    language: str = Form(default="auto"),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    """Upload/save real media file outside workspace and generate full AI/NLP preview before user confirms save."""
+    """Upload/save real media file and transcribe/summarize in spoken language (EN/TE/HI/Mixed) with multi-speaker labels."""
     upload_dir = get_upload_dir(settings.UPLOAD_DIR)
 
     original_name = file.filename or "recording.webm"
@@ -429,6 +448,11 @@ async def preview_summarize_meeting(
     dest_path = upload_dir / stored_name
 
     content = await file.read()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded audio file is empty. Please select a valid MP3, WAV, or M4A recording.",
+        )
     dest_path.write_bytes(content)
 
     ext = Path(original_name).suffix.lstrip(".").upper() or "WEBM"
@@ -444,19 +468,31 @@ async def preview_summarize_meeting(
     )
 
     ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else None)
-    extracted = await analyze_meeting_media(
-        title=clean_title,
-        file_name=original_name,
-        file_path=dest_path,
-        ai_prefs=ai_prefs,
-        live_transcript=live_transcript.strip() or None,
-        owner_name=owner_name,
-        duration_label=duration,
-        file_size_bytes=len(content),
-    )
+    try:
+        extracted = await analyze_meeting_media(
+            title=clean_title,
+            file_name=original_name,
+            file_path=dest_path,
+            ai_prefs=ai_prefs,
+            live_transcript=live_transcript.strip() or None,
+            owner_name=owner_name,
+            duration_label=duration,
+            file_size_bytes=len(content),
+            language=(language or "auto").strip().lower(),
+        )
+    except STTApiError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
-    safe_dur_secs = max(1, int(duration_seconds or 0)) if duration_seconds else 60
-    safe_dur_label = duration if (duration and duration != "00:00") else "01:00"
+    safe_dur_secs = (
+        int(extracted["detectedDurationSeconds"])
+        if extracted.get("detectedDurationSeconds")
+        else (max(1, int(duration_seconds or 0)) if duration_seconds else 60)
+    )
+    safe_dur_label = (
+        str(extracted["detectedDurationLabel"])
+        if extracted.get("detectedDurationLabel")
+        else (duration if (duration and duration != "00:00") else "01:00")
+    )
     date_label = _format_now_label()
     preview_payload = {
         "title": clean_title,
@@ -469,10 +505,15 @@ async def preview_summarize_meeting(
         "participants": extracted.get("participants") or [owner_name],
         "status": "Completed",
         "audioFilename": stored_name,
-        "transcriptionEngine": extracted.get("engine", "nlp"),
+        "language": extracted.get("language", "en"),
+        "languageLabel": extracted.get("languageLabel", "English"),
+        "transcriptionEngine": extracted.get("engine", "stt.ai"),
         "summary": extracted.get("summary", ""),
+        "summaryPoints": extracted.get("summaryPoints", []),
         "discussionPoints": extracted.get("discussionPoints", []),
         "decisions": extracted.get("decisions", []),
+        "aiSuggestedDecisions": extracted.get("aiSuggestedDecisions", []),
+        "suggestedTasks": extracted.get("suggestedTasks", []),
         "tasks": extracted.get("tasks", []),
         "transcript": extracted.get("transcript", []),
     }
@@ -574,10 +615,15 @@ def create_meeting(
         reminder_minutes=payload.reminderMinutes,
         status=payload.status,
         audio_filename=payload.audioFilename,
+        language=payload.language or "en",
+        language_label=payload.languageLabel or "English",
         summary=payload.summary,
         summary_text=summary_text,
+        summary_points_json=json.dumps(payload.summaryPoints),
         discussion_points_json=json.dumps(payload.discussionPoints),
         decisions_json=json.dumps(payload.decisions),
+        ai_decisions_json=json.dumps(payload.aiSuggestedDecisions),
+        suggested_tasks_json=json.dumps(payload.suggestedTasks),
         transcript_json=json.dumps(payload.transcript),
     )
     db.add(mtg)
@@ -632,9 +678,25 @@ def update_meeting(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
 
     if payload.title is not None:
-        mtg.title = payload.title.strip()
+        cleaned_title = payload.title.strip()
+        if not cleaned_title:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Meeting name cannot be empty.",
+            )
+        mtg.title = cleaned_title[:255]
     if payload.summary is not None:
         mtg.summary = payload.summary
+    if payload.summaryPoints is not None:
+        mtg.summary_points_json = json.dumps(payload.summaryPoints)
+    if payload.discussionPoints is not None:
+        mtg.discussion_points_json = json.dumps(payload.discussionPoints)
+    if payload.decisions is not None:
+        mtg.decisions_json = json.dumps(payload.decisions)
+    if payload.aiSuggestedDecisions is not None:
+        mtg.ai_decisions_json = json.dumps(payload.aiSuggestedDecisions)
+    if payload.suggestedTasks is not None:
+        mtg.suggested_tasks_json = json.dumps(payload.suggestedTasks)
     if payload.summaryText is not None:
         mtg.summary_text = payload.summaryText
     if payload.status is not None:
@@ -646,8 +708,12 @@ def update_meeting(
     if payload.participants is not None:
         mtg.participants_json = json.dumps(payload.participants)
 
-    # Refresh formatted report if summary changed
-    if payload.summary is not None and payload.summaryText is None:
+    # Refresh formatted report whenever title, summary, or decisions change
+    if (
+        payload.title is not None
+        or payload.summary is not None
+        or payload.decisions is not None
+    ) and payload.summaryText is None:
         mtg.summary_text = build_plain_text_report(serialize_meeting(mtg))
 
     db.commit()
@@ -658,6 +724,7 @@ def update_meeting(
 @router.post("/{meeting_id}/summarize")
 async def summarize_existing_meeting(
     meeting_id: str,
+    language: str = Query(default="auto"),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
@@ -676,45 +743,64 @@ async def summarize_existing_meeting(
         else "Host"
     )
     ai_prefs = _get_user_ai_prefs(db, current_user.id if current_user else mtg.user_id)
-    extracted = await analyze_meeting_media(
-        title=mtg.title,
-        file_name=mtg.audio_filename or f"{mtg.title}.{mtg.format.lower()}",
-        file_path=file_path,
-        ai_prefs=ai_prefs,
-        owner_name=owner_name,
-        duration_label=mtg.duration,
-        file_size_bytes=file_path.stat().st_size if file_path and file_path.exists() else 0,
-    )
+    try:
+        extracted = await analyze_meeting_media(
+            title=mtg.title,
+            file_name=mtg.audio_filename or f"{mtg.title}.{mtg.format.lower()}",
+            file_path=file_path,
+            ai_prefs=ai_prefs,
+            owner_name=owner_name,
+            duration_label=mtg.duration,
+            file_size_bytes=file_path.stat().st_size if file_path and file_path.exists() else 0,
+            language=(language or "auto").strip().lower(),
+        )
+    except STTApiError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
     mtg.status = "Completed"
+    if extracted.get("detectedDurationSeconds"):
+        mtg.duration_seconds = int(extracted["detectedDurationSeconds"])
+    if extracted.get("detectedDurationLabel"):
+        mtg.duration = str(extracted["detectedDurationLabel"])
+    mtg.language = extracted.get("language", "en")
+    mtg.language_label = extracted.get("languageLabel", "English")
+    mtg.english_translation_json = ""
     mtg.summary = extracted.get("summary", "")
     mtg.participants_json = json.dumps(extracted.get("participants") or [owner_name])
+    mtg.summary_points_json = json.dumps(extracted.get("summaryPoints", []))
     mtg.discussion_points_json = json.dumps(extracted.get("discussionPoints", []))
-    mtg.decisions_json = json.dumps(extracted.get("decisions", []))
+    mtg.ai_decisions_json = json.dumps(extracted.get("aiSuggestedDecisions", []))
+    mtg.suggested_tasks_json = json.dumps(extracted.get("suggestedTasks", []))
     mtg.transcript_json = json.dumps(extracted.get("transcript", []))
-
-    for t in extracted.get("tasks", []):
-        due_iso = t.get("dueIso") or _offset_iso(2)
-        db.add(
-            Task(
-                meeting_id=mtg.id,
-                user_id=mtg.user_id,
-                title=t.get("title", "Action item"),
-                description=t.get("description", ""),
-                assignee=t.get("assignee", "Unassigned"),
-                priority=t.get("priority", "Medium"),
-                status="Pending",
-                completed=False,
-                due_iso=due_iso,
-                due_date=t.get("dueDate") or _format_short_date(due_iso),
-                source_quote=t.get("sourceQuote", ""),
-                source_time=t.get("sourceTime", ""),
-            )
-        )
 
     db.flush()
     db.refresh(mtg)
     mtg.summary_text = build_plain_text_report(serialize_meeting(mtg))
+    db.commit()
+    db.refresh(mtg)
+    return serialize_meeting(mtg)
+
+
+@router.post("/{meeting_id}/translate")
+async def translate_meeting_to_english(
+    meeting_id: str,
+    force: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    """Translate meeting summary, summaryPoints, discussionPoints, decisions, suggestedTasks & transcript into English."""
+    mtg = db.get(Meeting, meeting_id)
+    if not mtg or (current_user and mtg.user_id and mtg.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+
+    if not force and getattr(mtg, "english_translation_json", ""):
+        cached = _safe_loads(mtg.english_translation_json, None)
+        if isinstance(cached, dict) and cached.get("summary"):
+            return serialize_meeting(mtg)
+
+    serialized = serialize_meeting(mtg)
+    translated = await translate_meeting_payload_to_english(serialized)
+    mtg.english_translation_json = json.dumps(translated, ensure_ascii=False)
     db.commit()
     db.refresh(mtg)
     return serialize_meeting(mtg)

@@ -11,9 +11,9 @@
     rel="stylesheet"
   />
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/home.css" />
-  <link rel="stylesheet" href="css/meetings.css" />
-  <link rel="stylesheet" href="css/theme-light.css" />
+  <link rel="stylesheet" href="css/home.css?v=7" />
+  <link rel="stylesheet" href="css/meetings.css?v=7" />
+  <link rel="stylesheet" href="css/theme-light.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -79,22 +79,51 @@
           &larr; Back to Meetings
         </a>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-secondary-dark" id="copyReportBtn">Copy Text Report</button>
-          <button type="button" class="btn-primary-white" id="downloadReportBtn">Export .txt</button>
+          <button type="button" class="btn-secondary-dark" id="copyReportBtn">Copy Report</button>
+          <button type="button" class="btn-secondary-dark" id="downloadWordTopBtn">Export Word (.doc)</button>
+          <button type="button" class="btn-primary-white" id="downloadPdfTopBtn">Export PDF (.pdf)</button>
+          <button type="button" class="btn-secondary-dark btn-delete-meeting" id="deleteMeetingBtn">Delete Meeting</button>
         </div>
       </div>
 
-      <!-- 1. MEETING INFORMATION -->
+      <!-- 1. MEETING INFORMATION (WITH INLINE RENAME FOR MEETING / AUDIO / VIDEO) -->
       <section class="detail-header-card" aria-label="1. Meeting Information">
         <div class="detail-title-row">
           <div>
             <span style="font-size:0.74rem;letter-spacing:0.1em;text-transform:uppercase;color:#8e8e8e;">
               1. Meeting Information
             </span>
-            <h1 id="detailTitle">Loading Meeting...</h1>
+            <div class="title-display-wrap" id="titleDisplayWrap">
+              <h1 id="detailTitle">Loading Meeting...</h1>
+              <button type="button" class="btn-rename-mini" id="editTitleBtn">Edit Name</button>
+            </div>
+            <form class="title-edit-inline" id="renameMeetingForm" hidden>
+              <input
+                type="text"
+                id="renameMeetingInput"
+                class="title-edit-input"
+                placeholder="Enter meeting or audio/video name..."
+                maxlength="255"
+                required
+              />
+              <button type="submit" class="btn-primary-white" style="height:34px;padding:0 14px;font-size:0.8rem;">Save Name</button>
+              <button type="button" class="btn-secondary-dark" id="cancelRenameBtn" style="height:34px;padding:0 12px;font-size:0.8rem;">Cancel</button>
+            </form>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="status-pill-badge" id="detailStatusBadge">Completed</span>
+            <button type="button" class="btn-primary-white" id="translateEnglishBtn" style="height:34px;padding:0 13px;font-size:0.8rem;">
+              Convert to English
+            </button>
+            <select id="reanalyzeLangSelect" class="rec-source-select" hidden aria-label="Language for re-analysis" style="height:34px;">
+              <option value="auto">Auto / Mixed (EN·TE·HI)</option>
+              <option value="en">English</option>
+              <option value="te">Telugu (తెలుగు)</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+            </select>
+            <button type="button" class="btn-secondary-dark" id="reanalyzeAudioBtn" hidden style="height:34px;padding:0 12px;font-size:0.8rem;">
+              Re-Analyze Audio
+            </button>
             <button type="button" class="btn-primary-white" id="detailActionBtn" hidden>
               Generate Summary Now
             </button>
@@ -107,7 +136,7 @@
             <strong id="infoDate">&mdash;</strong>
           </div>
           <div class="info-kv">
-            <span>Source &amp; Format</span>
+            <span>Source &amp; Language</span>
             <strong id="infoSource">&mdash;</strong>
           </div>
           <div class="info-kv">
@@ -115,13 +144,13 @@
             <strong id="infoPlatform">&mdash;</strong>
           </div>
           <div class="info-kv">
-            <span>Participants</span>
+            <span>Detected Speakers</span>
             <strong id="infoParticipants">&mdash;</strong>
           </div>
         </div>
       </section>
 
-      <!-- 7. AUDIO PLAYBACK (SYNCHRONIZED WITH TIMESTAMPS) -->
+      <!-- 7. AUDIO PLAYBACK (SYNCHRONIZED DIRECT JUMP FROM SUMMARY POINTS & TRANSCRIPT) -->
       <section class="audio-player-card" aria-label="7. Audio Playback">
         <div class="detail-card-head" style="padding-bottom:8px;">
           <h2>7. Audio Playback</h2>
@@ -149,14 +178,14 @@
             <input type="range" id="audioRange" class="audio-range" min="0" max="100" value="0" aria-label="Audio seek bar" />
             <div class="audio-times">
               <span id="audioCurrentTime">00:00</span>
-              <span id="audioPlaybackNote">Click any timestamp below to jump directly to that moment</span>
+              <span id="audioPlaybackNote">Click any AI summary point or timestamp below to listen to that exact moment</span>
               <span id="audioTotalTime">00:00</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. AI SUMMARY + 4. IMPORTANT DECISIONS -->
+      <!-- 2. AI SUMMARY (AUDIO-LINKED POINTS) + 4. IMPORTANT DECISIONS (MANUAL + AI SUGGESTIONS) -->
       <div class="detail-grid-2">
         <!-- 2. AI Summary -->
         <section class="detail-card" aria-label="2. AI Summary">
@@ -174,43 +203,85 @@
               <button type="button" class="btn-primary-white" id="saveSummaryEditBtn" style="height:32px;font-size:0.8rem;">Save Summary</button>
             </div>
           </div>
+
+          <div class="summary-points-heading">
+            Click any summary point to jump straight to that exact audio statement
+          </div>
+          <div class="summary-points-list" id="summaryPointsList"></div>
         </section>
 
-        <!-- 4. Important Decisions -->
+        <!-- 4. Important Decisions (Manual Entry + AI Suggestions) -->
         <section class="detail-card" aria-label="4. Important Decisions">
           <div class="detail-card-head">
             <h2>4. Important Decisions</h2>
             <span style="font-size:0.78rem;color:#8e8e8e;" id="decisionsCountBadge">0 Decisions</span>
           </div>
+
+          <form class="decision-manual-form" id="manualDecisionForm">
+            <input
+              type="text"
+              id="manualDecisionText"
+              placeholder="Write an important decision manually..."
+              required
+            />
+            <div class="decision-manual-row">
+              <input type="text" id="manualDecisionOwner" placeholder="Owner (e.g., Avinash)" />
+              <input type="text" id="manualDecisionTime" placeholder="Time (e.g., 01:20)" style="max-width:115px;" />
+              <button type="button" class="btn-secondary-dark" id="useCurrentTimeBtn" style="height:34px;padding:0 10px;font-size:0.75rem;">
+                Use Audio Time
+              </button>
+              <button type="submit" class="btn-primary-white" id="saveDecisionBtn" style="height:34px;padding:0 14px;font-size:0.8rem;">
+                + Save Decision
+              </button>
+            </div>
+          </form>
+
           <div class="decision-list" id="decisionsList"></div>
+
+          <div class="ai-suggestions-box" id="aiSuggestionsBox">
+            <div class="ai-suggestions-head">
+              <span>AI Suggested Decisions</span>
+              <button type="button" class="decision-mini-btn" id="addAllSuggestionsBtn">Add All</button>
+            </div>
+            <div id="aiSuggestionsList"></div>
+          </div>
         </section>
       </div>
 
-      <!-- 3. KEY DISCUSSION POINTS + 5. EXTRACTED TASKS -->
+      <!-- 3. KEY DISCUSSION POINTS (AI BULLETS) + 5. EXTRACTED TASKS & SUMMARY EXPORT -->
       <div class="detail-grid-2">
         <!-- 3. Key Discussion Points -->
         <section class="detail-card" aria-label="3. Key Discussion Points">
           <div class="detail-card-head">
             <h2>3. Key Discussion Points</h2>
-            <span style="font-size:0.78rem;color:#8e8e8e;">Timestamped Chapters</span>
+            <span style="font-size:0.78rem;color:#8e8e8e;">Quick-Look AI Bullets</span>
           </div>
-          <div class="point-list" id="discussionPointsList"></div>
+          <ul class="bullet-points-list" id="discussionPointsList"></ul>
         </section>
 
-        <!-- 5. Extracted Tasks -->
+        <!-- 5. Extracted Tasks + Export Summary Formats -->
         <section class="detail-card" aria-label="5. Extracted Tasks">
           <div class="detail-card-head">
-            <h2>5. Extracted Tasks</h2>
+            <h2>5. Extracted Tasks &amp; Summary Export</h2>
             <button type="button" class="btn-secondary-dark" id="urgentOnlyBtn" style="height:30px;padding:0 10px;font-size:0.76rem;">
               Filter: All
             </button>
           </div>
 
-          <div class="breakdown-list" id="detailTasksList" style="max-height:280px;"></div>
+          <!-- Suggested Tasks Review (Confirm or Reject before saving to Tasks) -->
+          <div class="ai-suggestions-box" id="suggestedTasksBox" style="margin-top:0;margin-bottom:14px;padding-top:0;border-top:none;padding-bottom:12px;border-bottom:1px dashed rgba(255,255,255,0.16);" hidden>
+            <div class="ai-suggestions-head">
+              <span id="suggestedTasksHeading">Suggested Tasks — Review &amp; Confirm</span>
+              <button type="button" class="decision-mini-btn" id="confirmAllTasksBtn">Confirm All</button>
+            </div>
+            <div id="suggestedTasksList"></div>
+          </div>
+
+          <div class="breakdown-list" id="detailTasksList" style="max-height:240px;"></div>
 
           <form class="add-task-inline" id="addTaskForm">
             <input type="text" id="newTaskTitle" placeholder="Add action item..." required />
-            <input type="text" id="newTaskAssignee" placeholder="Assignee" value="Abhinash" />
+            <input type="text" id="newTaskAssignee" placeholder="Assignee" value="Avinash" />
             <select id="newTaskPriority" aria-label="Task priority">
               <option value="Urgent">Urgent</option>
               <option value="Important">Important</option>
@@ -219,30 +290,65 @@
             </select>
             <button type="submit" class="btn-primary-white" style="height:36px;padding:0 14px;font-size:0.82rem;">+ Add</button>
           </form>
+
+          <div class="export-format-bar">
+            <div>
+              <strong>Export Meeting Summary</strong>
+              <small>Download complete summary, bullets, decisions, tasks &amp; transcript</small>
+            </div>
+            <div class="export-format-btns">
+              <button type="button" class="btn-primary-white" id="exportWordBtn" style="height:32px;padding:0 12px;font-size:0.78rem;">
+                Word (.doc)
+              </button>
+              <button type="button" class="btn-primary-white" id="exportPdfBtn" style="height:32px;padding:0 12px;font-size:0.78rem;">
+                PDF (.pdf)
+              </button>
+              <button type="button" class="btn-secondary-dark" id="downloadReportBtn" style="height:32px;padding:0 12px;font-size:0.78rem;">
+                Text (.txt)
+              </button>
+            </div>
+          </div>
         </section>
       </div>
 
-      <!-- 6. FULL TRANSCRIPT -->
+      <!-- 6. FULL TRANSCRIPT (COMPLETE AUDIO-TO-TEXT DIRECT TRANSCRIPT) -->
       <section class="detail-card" aria-label="6. Full Transcript">
         <div class="detail-card-head">
           <h2>6. Full Transcript</h2>
-          <input
-            type="search"
-            id="transcriptSearchInput"
-            class="transcript-search-input"
-            placeholder="Search inside transcript..."
-            aria-label="Search full transcript"
-          />
+          <div class="transcript-controls">
+            <div class="transcript-view-switch" role="tablist" aria-label="Transcript view mode">
+              <button type="button" class="transcript-view-btn active" id="viewTimestampedBtn">Timestamped</button>
+              <button type="button" class="transcript-view-btn" id="viewDirectTextBtn">Direct Text</button>
+            </div>
+            <button type="button" class="btn-secondary-dark" id="copyTranscriptBtn" style="height:30px;padding:0 10px;font-size:0.76rem;">
+              Copy Transcript
+            </button>
+            <input
+              type="search"
+              id="transcriptSearchInput"
+              class="transcript-search-input"
+              placeholder="Search inside transcript..."
+              aria-label="Search full transcript"
+            />
+          </div>
         </div>
         <div class="transcript-list" id="fullTranscriptList"></div>
+        <textarea
+          id="directTranscriptBox"
+          class="direct-transcript-box"
+          readonly
+          hidden
+          aria-label="Complete direct meeting audio transcript in text format"
+        ></textarea>
       </section>
     </main>
   </div>
 
   <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
 
-  <script src="js/api.js"></script>
-  <script src="js/meetings-store.js"></script>
-  <script src="js/meeting-detail.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="js/api.js?v=8"></script>
+  <script src="js/meetings-store.js?v=8"></script>
+  <script src="js/meeting-detail.js?v=8"></script>
 </body>
 </html>

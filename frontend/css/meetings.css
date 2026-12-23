@@ -666,3 +666,388 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   UPGRADED MEETING DETAIL FEATURES (RENAME, AUDIO-JUMP SUMMARY, MANUAL + AI DECISIONS, EXPORT, DIRECT TRANSCRIPT)
+   ========================================================================== */
+.title-display-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-rename-mini {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f0f0f0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-rename-mini:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.title-edit-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.title-edit-inline[hidden] {
+  display: none;
+}
+
+.title-edit-input {
+  min-width: min(340px, 75vw);
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.title-edit-input:focus {
+  border-color: #ffffff;
+}
+
+/* Clickable Timestamped AI Summary Points */
+.summary-points-heading {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9b9b9b;
+}
+
+.summary-points-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-point-card {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.035);
+  color: #ededed;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.summary-point-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.summary-point-card.is-playing {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #ffffff;
+}
+
+.listen-jump-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 0.73rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+.summary-point-body {
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: #e4e4e4;
+}
+
+/* Key Discussion Bullet Points (Quick Look-Through) */
+.bullet-points-list {
+  list-style: disc;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bullet-points-list li {
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: #dfdfdf;
+}
+
+.bullet-points-list li strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.bullet-time-link {
+  margin-left: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e5e5e5;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.bullet-time-link:hover {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Manual Decisions + AI Suggestions */
+.decision-manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.decision-manual-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.decision-manual-form input {
+  flex: 1;
+  min-width: 120px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.decision-manual-form input:focus {
+  border-color: #ffffff;
+}
+
+.decision-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.decision-mini-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #cccccc;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.decision-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.ai-suggestions-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.ai-suggestions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ai-suggestions-head span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #b8b8b8;
+}
+
+.ai-suggestion-row {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.ai-suggestion-row p {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #d4d4d4;
+  margin: 0;
+}
+
+.ai-suggestion-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Export Summary Bar (Word / PDF / TXT) */
+.export-format-bar {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.export-format-bar strong {
+  font-size: 0.82rem;
+  color: #ffffff;
+  display: block;
+}
+
+.export-format-bar small {
+  font-size: 0.74rem;
+  color: #9b9b9b;
+}
+
+.export-format-btns {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* Direct Plain Text Transcript Mode */
+.transcript-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.transcript-view-switch {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.transcript-view-btn {
+  border: none;
+  background: transparent;
+  color: #b5b5b5;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.transcript-view-btn.active {
+  background: #ffffff;
+  color: #000000;
+}
+
+.direct-transcript-box {
+  width: 100%;
+  min-height: 240px;
+  max-height: 440px;
+  padding: 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0a0a0a;
+  color: #e6e6e6;
+  font-family: "Inter", sans-serif;
+  font-size: 0.87rem;
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+}
+
+.meeting-card-rename-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  background: rgba(255, 255, 255, 0.55);
+  color: #111111;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meeting-card-rename-btn:hover {
+  background: #ffffff;
+}
+
+.meeting-card-delete-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(185, 28, 28, 0.45);
+  background: rgba(220, 38, 38, 0.12);
+  color: #7f1d1d;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.meeting-card-delete-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.btn-delete-meeting {
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #fca5a5 !important;
+}
+
+.btn-delete-meeting:hover {
+  background: rgba(239, 68, 68, 0.22) !important;
+  color: #ffffff !important;
+}

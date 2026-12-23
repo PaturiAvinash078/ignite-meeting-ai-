@@ -8,15 +8,18 @@
   const USER_KEY = "clario_user";
   const SETTINGS_KEY = "clario_settings_v1";
 
-  // Same-origin when served directly from FastAPI (:8000); fallback to :8000 if opened on Live Server
-  const isSameFastApiOrigin =
-    window.location.protocol.startsWith("http") && window.location.port === "8000";
+  // Same-origin on FastAPI (:8000) or any deployed public HTTPS host; fallback to :8000 only on Live Server / file://
+  const isDevLiveServer =
+    window.location.protocol === "file:" ||
+    ["5500", "5501", "3000", "8080"].includes(window.location.port);
   const host =
     window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
   const API_BASE =
     window.CLARIO_API_BASE ||
     localStorage.getItem("clario_api_base") ||
-    (isSameFastApiOrigin ? window.location.origin : `http://${host}:8000`);
+    (!isDevLiveServer && window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : `http://${host}:8000`);
   const API_V1 = `${API_BASE}/api/v1`;
 
   const getToken = () => localStorage.getItem(TOKEN_KEY) || "";

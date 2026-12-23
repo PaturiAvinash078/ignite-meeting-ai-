@@ -11,9 +11,9 @@
     rel="stylesheet"
   />
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/home.css" />
-  <link rel="stylesheet" href="css/meetings.css" />
-  <link rel="stylesheet" href="css/theme-light.css" />
+  <link rel="stylesheet" href="css/home.css?v=7" />
+  <link rel="stylesheet" href="css/meetings.css?v=7" />
+  <link rel="stylesheet" href="css/theme-light.css?v=7" />
 </head>
 <body>
   <!-- =========================================================
@@ -50,6 +50,13 @@
           <option value="Microsoft Teams">Microsoft Teams</option>
           <option value="Browser Tab / Window">Browser Tab / Window</option>
           <option value="Microphone Only">Microphone Only</option>
+        </select>
+
+        <select id="recLangSelect" class="rec-source-select" aria-label="Spoken language for live recording">
+          <option value="auto" selected>Auto / Mixed (EN·TE·HI)</option>
+          <option value="en">English</option>
+          <option value="te">Telugu (తెలుగు)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
         </select>
 
         <button type="button" class="rec-ctrl-btn" id="selectAreaBtn" hidden>Select Area</button>
@@ -445,6 +452,16 @@
             <input type="text" id="meetingTitleInput" placeholder="e.g., Weekly Product Sync" />
           </div>
 
+          <div class="title-input-row">
+            <label for="meetingLangSelect">Spoken Language (Supports Mixed Languages &amp; Multiple Speakers)</label>
+            <select id="meetingLangSelect" class="rec-source-select" style="width:100%;height:38px;font-size:0.86rem;">
+              <option value="auto" selected>Auto-Detect / Mixed (English + Telugu + Hindi)</option>
+              <option value="en">English</option>
+              <option value="te">Telugu (తెలుగు)</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+            </select>
+          </div>
+
           <div id="localMediaPreviewWrap"></div>
 
           <div class="transcript-notes-box">
@@ -455,7 +472,7 @@
               </button>
             </div>
             <span class="transcript-notes-hint">
-              Auto-filled during Live Recording or .txt/.vtt/.srt uploads. For .mp3/.mp4 without a Gemini/Groq API key, play audio with Listen or paste notes here.
+              Uploaded audio/video files are automatically transcribed speech-to-text by Clario Whisper AI. Leave blank for automatic AI transcription, or edit/add notes below.
             </span>
             <textarea
               id="manualTranscriptInput"
@@ -468,7 +485,7 @@
 
           <div class="modal-actions">
             <button type="button" class="btn-secondary-dark" id="savePendingBtn">Save as Pending</button>
-            <button type="button" class="btn-primary-white" id="startSummarizeBtn">Start Summarizing</button>
+            <button type="button" class="btn-primary-white" id="startSummarizeBtn">Process Meeting</button>
           </div>
         </div>
       </div>
@@ -476,11 +493,11 @@
       <div class="modal-step" id="processingStep" hidden>
         <div class="processing-box">
           <div class="spinner-ring" aria-hidden="true"></div>
-          <h4>Generating Meeting Text Summary...</h4>
+          <h4>Processing Meeting Audio...</h4>
           <ul class="processing-steps">
-            <li id="procStep1">1. Validating &amp; reading media file</li>
-            <li id="procStep2">2. Transcribing conversation &amp; identifying speakers</li>
-            <li id="procStep3">3. Generating structured summary, decisions &amp; tasks</li>
+            <li id="procStep1">1. Uploading &amp; validating audio/video recording</li>
+            <li id="procStep2">2. Transcribing speech-to-text (Whisper Large V3 Turbo)</li>
+            <li id="procStep3">3. Generating AI summary, key points, decisions &amp; suggested tasks</li>
           </ul>
         </div>
       </div>
@@ -532,9 +549,9 @@
 
   <div class="toast-banner" id="toastBanner" hidden role="status" aria-live="polite"></div>
 
-  <script src="js/api.js?v=4"></script>
-  <script src="js/meetings-store.js?v=4"></script>
-  <script src="js/capture-engine.js?v=4"></script>
-  <script src="js/meetings.js?v=4"></script>
+  <script src="js/api.js?v=8"></script>
+  <script src="js/meetings-store.js?v=8"></script>
+  <script src="js/capture-engine.js?v=8"></script>
+  <script src="js/meetings.js?v=8"></script>
 </body>
 </html>
