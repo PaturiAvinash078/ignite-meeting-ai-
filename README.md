@@ -1,3 +1,13 @@
+---
+title: CLARIO AI
+emoji: 🎙️
+colorFrom: gray
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # CLARIO AI — AI-Powered Meeting Summarization & Task Management System
 
 > **Turn Conversations into Action.**  
