@@ -7,6 +7,7 @@ __pycache__
 *.sqlite3
 backend/.env
 backend/uploads
+database/*.db
 backend/tests
 backend/venv
 backend/.venv
