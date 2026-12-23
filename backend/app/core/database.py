@@ -1,6 +1,7 @@
 from collections.abc import Generator
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -8,20 +9,36 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
+_VALID_PG_QUERY_KEYS = {
+    "sslmode",
+    "connect_timeout",
+    "application_name",
+    "options",
+    "target_session_attrs",
+}
+
 
 def _normalize_database_url(raw_url: str) -> str:
-    """Normalize Supabase / Postgres connection strings for SQLAlchemy 2 + psycopg3 with SSL."""
+    """Normalize Supabase / Vercel POSTGRES_URL connection strings for SQLAlchemy 2 + psycopg3."""
     url = (raw_url or "").strip().strip('"').strip("'")
     if url.startswith("postgres://"):
         url = "postgresql+psycopg://" + url[len("postgres://") :]
     elif url.startswith("postgresql://") and "+psycopg" not in url and "+asyncpg" not in url:
         url = "postgresql+psycopg://" + url[len("postgresql://") :]
 
-    # Supabase PostgreSQL requires SSL
-    if url.startswith("postgresql") and ("supabase.co" in url or "supabase.com" in url):
-        if "sslmode=" not in url:
-            sep = "&" if "?" in url else "?"
-            url = f"{url}{sep}sslmode=require"
+    if url.startswith("postgresql"):
+        parts = urlsplit(url)
+        # Strip non-libpq query params injected by Vercel/Supabase (e.g. supa=base-pooler.x, pgbouncer=true)
+        cleaned_qs = [
+            (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=False) if k in _VALID_PG_QUERY_KEYS
+        ]
+        if ("supabase.co" in parts.netloc or "supabase.com" in parts.netloc) and not any(
+            k == "sslmode" for k, _ in cleaned_qs
+        ):
+            cleaned_qs.append(("sslmode", "require"))
+        url = urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, urlencode(cleaned_qs), parts.fragment)
+        )
     return url
 
 

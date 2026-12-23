@@ -30,8 +30,15 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database (stored outside workspace by default so Live Server / uvicorn --reload never reloads mid-request)
-    DATABASE_URL: str = Field(default_factory=get_default_database_url)
+    # Database (uses DATABASE_URL, or Vercel Supabase POSTGRES_URL, or local database/ignite_meeting_ai.db)
+    DATABASE_URL: str = Field(
+        default_factory=lambda: (
+            os.environ.get("POSTGRES_URL")
+            or os.environ.get("POSTGRES_PRISMA_URL")
+            or os.environ.get("POSTGRES_URL_NON_POOLING")
+            or get_default_database_url()
+        )
+    )
 
     # Security / JWT
     JWT_SECRET_KEY: str = DEFAULT_DEV_SECRET
@@ -81,9 +88,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
 
-    # Supabase External Storage (Optional — persists audio/avatars globally on Vercel)
+    # Supabase External Storage (supports both SUPABASE_SERVICE_ROLE_KEY and Vercel's SUPABASE_SECRET_KEY)
     SUPABASE_URL: str = ""
-    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = Field(
+        default_factory=lambda: os.environ.get("SUPABASE_SECRET_KEY", "")
+    )
     SUPABASE_STORAGE_BUCKET: str = "clario-media"
 
     # Primary Speech-to-Text & AI Summarization: STT.ai API (Whisper Large V3 Turbo)
