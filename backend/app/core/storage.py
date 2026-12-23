@@ -1,15 +1,21 @@
+import os
 import shutil
+import tempfile
 from pathlib import Path
 
 LEGACY_BACKEND_ROOT = Path(__file__).resolve().parents[2]
-APP_DATA_DIR = Path.home() / ".clario_ai"
+APP_DATA_DIR = Path(os.environ.get("CLARIO_DATA_DIR") or (Path.home() / ".clario_ai"))
 
 
 def get_app_data_dir() -> Path:
-    """Persistent runtime data directory outside the VS Code workspace so DB/upload writes
-    never trigger VS Code Live Server or uvicorn --reload restarts."""
-    APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    return APP_DATA_DIR
+    """Persistent runtime data directory outside the VS Code workspace (and cloud-safe in Docker/Render/HF Spaces)."""
+    for candidate in (APP_DATA_DIR, Path(tempfile.gettempdir()) / "clario_ai"):
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            return candidate
+        except OSError:
+            continue
+    return LEGACY_BACKEND_ROOT
 
 
 def get_default_database_url() -> str:

@@ -1,0 +1,13 @@
+.git
+.vscode
+__pycache__
+*.pyc
+*.db
+*.sqlite
+*.sqlite3
+backend/.env
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/venv
+backend/.venv
+.pytest_cache

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: clario-ai
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements-cloud.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ENVIRONMENT
+        value: staging
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: OTP_DEBUG_RETURN_CODE
+        value: "true"
+      - key: CLARIO_DATA_DIR
+        value: /tmp/clario_ai
+      - key: STT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
